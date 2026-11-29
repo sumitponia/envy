@@ -3,40 +3,74 @@
 </p>
 <h1 align="center">Type-safe, reflection-free environment configuration for Kotlin, powered by KSP.</h1>
 
-**Website:** [allopensource.github.io/envy](https://sumitponia.github.io/envy)
+**Website:** [sumitponia.github.io/envy](https://sumitponia.github.io/envy)
 
 ### Usage: Super simple and easy to use.
 
 Assuming the following environment variables.
 ```bash
-export databaseUrl="postgres://localhost/mydb"
-export port=5432
-export API_KEY="my-api-key"
-export SCOPES='READ,,WRITE'
+export tags="web,api,worker"
+export featureFlags="true, false"
+export logLevels="DEBUG,INFO,ERROR"
+export labelsWithGaps="prod,,staging"
+export nullableFlags="true,,false"
+export LOG_LEVEL_SLOTS="INFO,,ERROR"
 ```
 
 1. Declare a configuration class with the environment variables and annotate it with envy annotations.
 ```kotlin
 @Envied
 class AppConfig(
-    val databaseUrl: String,
+    @EnviedDefault("8080")
     val port: Int,
-    @EnviedDefault("false")
-    val debug: Boolean,
+    val databaseUrl: String?,
     @EnviedName("API_KEY")
     val apiKey: String?,
-    val scopes: List<String?>,
+    @EnviedDefault("development")
+    val appEnv: String,
+    @EnviedDefault("false")
+    val debug: Boolean,
+    val greetMessage: String?,
+    @EnviedDefault("alpha,beta")
+    val tags: List<String>,
+    @EnviedDefault("true,false,true")
+    val featureFlags: List<Boolean>,
+    @EnviedDefault("INFO,WARN")
+    val logLevels: List<LogLevel>,
+    val optionalHosts: List<String>?,
+    @EnviedDefault("prod,,staging")
+    val labelsWithGaps: List<String?>,
+    val nullableFlags: List<Boolean?>?,
+    @EnviedName("LOG_LEVEL_SLOTS")
+    val logLevelSlots: List<LogLevel?>?,
 )
+
+enum class LogLevel {
+    TRACE,
+    DEBUG,
+    INFO,
+    WARN,
+    ERROR,
+}
 ```
 
 2. Load the configuration class with envy.
 ```kotlin
 val config = Envy.load<AppConfig>()
-// databaseUrl = "postgres://localhost/mydb"    (from env)
-// port = 5432                                  (from env)
-// debug = false                                (from @EnviedDefault)
-// apiKey = null                                (nullable, no env var)
-// SCOPES = [READ, null, WRITE]
+
+// port: 8080
+// databaseUrl: null
+// apiKey: null
+// appEnv: "development"
+// debug: false
+// greetMessage: null
+// tags: ["web", "api", "worker"]
+// featureFlags: [true, false]
+// logLevels: ["DEBUG", "INFO", "ERROR"]
+// optionalHosts: null
+// labelsWithGaps: ["prod", null, "staging"]
+// nullableFlags: [true, null, false]
+// logLevelSlots: ["INFO", null, "ERROR"]
 ```
 
 ### Dependencies
