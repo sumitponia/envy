@@ -11,7 +11,13 @@ annotation class Envied()
 @Target(AnnotationTarget.PROPERTY)
 @Retention(AnnotationRetention.SOURCE)
 annotation class EnviedDefault(
-    val defaultValue : String = "",
+    /*
+        defaultValue is always going to be a String type parameter to be inline with reading from env variables.
+        The default values are evaluated at compile time, to catch type mismatch issues early.
+        The defaultValue can never be nullable. A nullable defaultValue mandates the annotated field to be nullable, thus the behavior can be
+        achieved by leaving the nullable field unannotated with @EnviedDefault.
+     */
+    val defaultValue : String,
 )
 
 /**

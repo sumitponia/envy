@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Envy — Type-Safe, Reflection-Free Environment Configuration for Kotlin | KSP</title>
-  <meta name="description" content="Envy is a Kotlin library for loading environment variables into type-safe configuration classes. Compile-time code generation with KSP — no reflection at runtime. Supports primitives, enums, lists of strings, defaults, nullable types, and singleton caching.">
+  <meta name="description" content="Envy is a Kotlin library for loading environment variables into type-safe configuration classes. Compile-time code generation with KSP — no reflection at runtime. Supports primitives, enums, comma-separated List&lt;T&gt; for every scalar and enum type (including nullable elements), defaults, and singleton caching.">
   <meta name="keywords" content="Kotlin environment variables, type-safe configuration Kotlin, KSP Kotlin Symbol Processing, reflection-free configuration, Envy Kotlin library, JVM configuration, compile-time code generation, Kotlin backend, environment configuration, @Envied, ServiceLoader Kotlin, Kotlin KSP processor, Kotlin primitives config, Kotlin enum configuration, application configuration Kotlin">
   <meta name="author" content="Sumit Ponia">
   <meta name="robots" content="index, follow">
@@ -14,14 +14,14 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://allopensource.github.io/envy/">
   <meta property="og:title" content="Envy — Type-Safe Environment Configuration for Kotlin">
-  <meta property="og:description" content="Load environment variables into Kotlin data classes with compile-time KSP code generation. No reflection. Explicit defaults. Type-safe.">
+  <meta property="og:description" content="Load environment variables into Kotlin configuration classes with compile-time KSP code generation. Primitives, enums, and comma-separated lists—no reflection.">
   <meta property="og:image" content="https://allopensource.github.io/envy/assets/logo.png">
   <meta property="og:site_name" content="Envy">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Envy — Type-Safe Environment Configuration for Kotlin">
-  <meta name="twitter:description" content="Kotlin library for type-safe, reflection-free environment configuration powered by KSP.">
+  <meta name="twitter:description" content="Kotlin library for type-safe, reflection-free environment configuration powered by KSP. Supports comma-separated List&lt;T&gt; for all scalar and enum types.">
   <meta name="twitter:image" content="https://allopensource.github.io/envy/assets/logo.png">
 
   <link rel="icon" type="image/png" href="assets/logo.png">
@@ -40,7 +40,7 @@
     "description": "Type-safe, reflection-free environment configuration library for Kotlin, powered by KSP compile-time code generation.",
     "url": "https://allopensource.github.io/envy/",
     "downloadUrl": "https://github.com/allopensource/envy",
-    "softwareVersion": "0.3.2",
+    "softwareVersion": "0.3.3",
     "license": "https://opensource.org/licenses/MIT",
     "programmingLanguage": "Kotlin",
     "author": {
@@ -93,7 +93,7 @@
           <p class="hero-meta">
             <span>MIT License</span>
             <span>JDK 17+</span>
-            <span>v0.3.2</span>
+            <span>v0.3.3</span>
           </p>
         </div>
         <div class="hero-visual">
@@ -133,7 +133,7 @@
           </article>
           <article class="feature-card">
             <h3>Type-safe primitives, enums, and lists</h3>
-            <p>Supports <code>String</code>, <code>Int</code>, <code>Long</code>, <code>Double</code>, <code>Float</code>, <code>Boolean</code>, <code>Byte</code>, <code>Short</code>, <code>Char</code>, Kotlin <code>enum class</code> types, and <code>List&lt;String&gt;</code>. Additional list element types will follow the same comma-separated format.</p>
+            <p>Supports every scalar and enum type, plus comma-separated <code>List&lt;T&gt;</code> properties (including <code>List&lt;T?&gt;</code> for nullable elements). One environment variable per list; segments are parsed according to <code>T</code>.</p>
           </article>
           <article class="feature-card">
             <h3>Explicit defaults</h3>
@@ -176,8 +176,8 @@ plugins {
 }
 
 dependencies {
-    implementation(<span class="tok-string">"io.github.allopensource:envy:0.3.2"</span>)
-    ksp(<span class="tok-string">"io.github.allopensource:envy-ksp:0.3.2"</span>)
+    implementation(<span class="tok-string">"io.github.allopensource:envy:0.3.3"</span>)
+    ksp(<span class="tok-string">"io.github.allopensource:envy-ksp:0.3.3"</span>)
 }</code></pre>
             </div>
           </article>
@@ -222,18 +222,82 @@ dependencies {
     <span class="tok-keyword">val</span> logLevel: <span class="tok-type">LogLevel</span>,
 )</code></pre>
           <pre class="code-block code-block-sm"><code>LOG_LEVEL=INFO</code></pre>
+          <p>
+            For several enum values in one variable, use <code>List&lt;YourEnum&gt;</code> with comma-separated constant names (each segment is trimmed before <code>valueOf()</code>).
+          </p>
         </div>
 
         <div class="resolution-box">
           <h3>List properties</h3>
+          <p>
+            A <code>List&lt;T&gt;</code> property reads <strong>one</strong> environment variable. The value is split on commas; each segment is parsed as <code>T</code>.
+            Use <code>List&lt;T&gt;?</code> when the whole list may be unset, and <code>List&lt;T?&gt;</code> when individual comma-separated slots may be blank.
+            An empty environment variable is still set: it is parsed rather than falling through to <code>@EnviedDefault</code> or <code>null</code>.
+          </p>
           <pre class="code-block"><code><span class="tok-annotation">@Envied</span>
 <span class="tok-keyword">class</span> <span class="tok-type">AppConfig</span>(
     <span class="tok-keyword">val</span> hosts: <span class="tok-type">List</span>&lt;<span class="tok-type">String</span>&gt;,
+    <span class="tok-annotation">@EnviedDefault</span>(<span class="tok-string">"8080,8443"</span>)
+    <span class="tok-keyword">val</span> ports: <span class="tok-type">List</span>&lt;<span class="tok-type">Int</span>&gt;,
     <span class="tok-annotation">@EnviedDefault</span>(<span class="tok-string">"STRING_ONE,STRING_TWO"</span>)
     <span class="tok-keyword">val</span> tags: <span class="tok-type">List</span>&lt;<span class="tok-type">String</span>&gt;,
-    <span class="tok-keyword">val</span> extraHosts: <span class="tok-type">List</span>&lt;<span class="tok-type">String</span>&gt;?,
+    <span class="tok-keyword">val</span> optionalHosts: <span class="tok-type">List</span>&lt;<span class="tok-type">String</span>&gt;?,
+    <span class="tok-keyword">val</span> labelsWithGaps: <span class="tok-type">List</span>&lt;<span class="tok-type">String</span>?&gt;,
 )</code></pre>
-          <pre class="code-block code-block-sm"><code>hosts=STRING_ONE,STRING_TWO</code></pre>
+          <pre class="code-block code-block-sm"><code>hosts=STRING_ONE,STRING_TWO
+optionalHosts=
+labelsWithGaps=prod,,staging</code></pre>
+          <p class="note">
+            Scalar <code>String</code>, <code>Char</code>, and enum values are <strong>not</strong> trimmed; other scalars are trimmed before parsing.
+            List segments follow the same rules as their element type (for example, string list items are never trimmed—<code>a, b</code> becomes <code>["a", " b"]</code>).
+          </p>
+          <table class="type-table">
+            <caption>Supported list element types <code>T</code></caption>
+            <thead>
+              <tr>
+                <th scope="col"><code>T</code></th>
+                <th scope="col">Segment parsing</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>String</code></td>
+                <td>Kept as-is (not trimmed).</td>
+              </tr>
+              <tr>
+                <td><code>Char</code></td>
+                <td>Exactly one character per segment (not trimmed).</td>
+              </tr>
+              <tr>
+                <td><code>Int</code>, <code>Long</code>, <code>Short</code>, <code>Byte</code></td>
+                <td>Trimmed, then parsed.</td>
+              </tr>
+              <tr>
+                <td><code>Double</code>, <code>Float</code></td>
+                <td>Trimmed, then parsed.</td>
+              </tr>
+              <tr>
+                <td><code>Boolean</code></td>
+                <td>Trimmed, then <code>toBooleanStrict()</code>.</td>
+              </tr>
+              <tr>
+                <td>Kotlin <code>enum class</code></td>
+                <td>Trimmed, then <code>valueOf()</code> (constant name, case-sensitive).</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            With <code>List&lt;T?&gt;</code>, empty segments become <code>null</code> for <code>String?</code> and <code>Char?</code> only;
+            whitespace-only segments stay as-is. For other nullable element types, whitespace-only segments also become <code>null</code>.
+            Non-nullable element lists throw when a segment is empty or whitespace-only after trim.
+          </p>
+          <p>
+            Full edge-case tables:
+            <a href="https://github.com/allopensource/envy/blob/main/docs/TRIMLOGIC.md">Trim rules</a>
+            and
+            <a href="https://github.com/allopensource/envy/blob/main/docs/LISTMAPPING.md">List mapping</a>
+            on GitHub.
+          </p>
         </div>
 
         <div class="resolution-box">
@@ -318,7 +382,6 @@ DATABASE_POOL_SIZE=20</code></pre>
         <h2 id="roadmap-heading">What's next for Envy</h2>
         <p>Envy is actively evolving. Planned improvements include:</p>
         <ul class="roadmap-list">
-          <li>Additional <code>List&lt;T&gt;</code> element types beyond <code>String</code></li>
           <li>Support for more complex property types</li>
           <li>Better configuration validation</li>
           <li>Nested configuration classes</li>
@@ -355,7 +418,9 @@ DATABASE_POOL_SIZE=20</code></pre>
         <p class="footer-heading">Links</p>
         <ul class="footer-links">
           <li><a href="https://github.com/allopensource/envy">GitHub</a></li>
-          <li><a href="https://github.com/allopensource/envy/blob/main/README.md">Documentation</a></li>
+          <li><a href="https://github.com/allopensource/envy/blob/main/README.md">README</a></li>
+          <li><a href="https://github.com/allopensource/envy/blob/main/docs/TRIMLOGIC.md">Trim rules</a></li>
+          <li><a href="https://github.com/allopensource/envy/blob/main/docs/LISTMAPPING.md">List mapping</a></li>
           <li><a href="https://medium.com/@sumitponia26/revisiting-environment-configuration-for-kotlin-de91a410091d">Medium Article</a></li>
           <li><a href="https://github.com/allopensource/envy/blob/main/LICENSE">MIT License</a></li>
         </ul>
