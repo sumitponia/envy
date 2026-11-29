@@ -16,7 +16,7 @@ dependencies {
 mavenPublishing {
     publishToMavenCentral()
     signAllPublications()
-    coordinates("io.github.allopensource", "envy-ksp", "0.3.3")
+    coordinates("io.github.allopensource", "envy-ksp", "0.3.4")
 
     pom {
         name.set("envy-ksp")
