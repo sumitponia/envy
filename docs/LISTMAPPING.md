@@ -2,16 +2,16 @@
 
 A list property is **one** environment variable, split on commas. Each item is then mapped as follows. Trim rules for each type are in [Trim rules](TRIMLOGIC.md).
 
-## 1. Nullable list, variable unset
+## 1. Nullable list (List<T>?), variable unset
 
 - The property is `null` at runtime.
 
-## 2. Nullable list, variable set
+## 2. Nullable list (List<T>?), variable set
 
 - The value is parsed into the list at runtime.
 - An empty value is still set: it is parsed, and does not fall through to `null`.
 
-## 3. Non-null element type
+## 3. Non-null element type (List<T>)
 
 Blank items are kept and passed through.
 
@@ -21,7 +21,7 @@ Blank items are kept and passed through.
 | `Char` | Each item must be a single character, and is not trimmed. |
 | Other element types | Each item is trimmed, then converted to that type. |
 
-## 4. Nullable element type
+## 4. Nullable element type (List<T?>)
 
 ### `String` and `Char`
 

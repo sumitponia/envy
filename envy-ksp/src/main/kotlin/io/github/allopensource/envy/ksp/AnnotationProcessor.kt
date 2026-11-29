@@ -214,12 +214,12 @@ class {loaderName} : EnvyLoader<{enviedClassName}> {
                 else -> {
                     if (isEnum) {
                         if(!defaultValue.isNullOrEmpty()) {
-                            """$type.valueOf(System.getenv("$envVarName") ?: "$defaultValue" )"""
+                            """$type.valueOf((System.getenv("$envVarName") ?: "$defaultValue").trim())"""
                         }
                         else if (isNullable) {
-                            """if (System.getenv("$envVarName") == null) null else $type.valueOf(System.getenv("$envVarName"))"""
+                            """System.getenv("$envVarName")?.takeIf { it.isNotBlank() }?.trim()?.let { $type.valueOf(it) }"""
                         } else
-                            """$type.valueOf(System.getenv("$envVarName")!!)"""
+                            """$type.valueOf(System.getenv("$envVarName")!!.trim())"""
                     }
                     else {
                         throw EnvyConfigurationException("Unsupported property type encountered while generating Loader : $type")

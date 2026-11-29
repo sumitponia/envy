@@ -18,7 +18,7 @@
 
 ## `Enum`
 
-- **Not trimmed.** `valueOf` requires the constant name exactly.
+- **Trimmed.** `valueOf` requires the constant name exactly.
 
 ## Lists
 
