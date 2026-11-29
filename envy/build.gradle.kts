@@ -11,7 +11,7 @@ plugins {
 mavenPublishing {
     publishToMavenCentral()
     signAllPublications()
-    coordinates("io.github.allopensource", "envy", "0.3.3")
+    coordinates("io.github.allopensource", "envy", "0.3.4")
 
     pom {
         name.set("envy-ksp")

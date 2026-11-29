@@ -81,8 +81,8 @@ plugins {
 }
 
 dependencies {
-    implementation("io.github.allopensource:envy:0.3.3") // runtime component
-    ksp("io.github.allopensource:envy-ksp:0.3.3")        // compiletime component
+    implementation("io.github.allopensource:envy:0.3.4") // runtime component
+    ksp("io.github.allopensource:envy-ksp:0.3.4")        // compiletime component
 }
 ```
 
