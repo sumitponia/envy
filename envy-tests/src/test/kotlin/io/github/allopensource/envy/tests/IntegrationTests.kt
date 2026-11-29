@@ -1,5 +1,6 @@
 package io.github.allopensource.envy.tests
 
+import io.github.allopensource.envy.EnviedDefault
 import io.github.allopensource.envy.Envy
 import io.github.allopensource.envy.EnvyLoaderException
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -24,7 +25,7 @@ class IntegrationTests {
 
         ).listFiles()?.count()
         assertNotNull(generatedFiles, "Distinct envy files should be generated")
-        assertTrue(generatedFiles == 15, "Distinct envy file should be generated for each envy annotated class")
+        assertTrue(generatedFiles == 27, "Distinct envy file should be generated for each envy annotated class")
 
     }
 
@@ -59,6 +60,8 @@ class IntegrationTests {
         assertTrue(primitiveConfig.char == 'a')
         assertTrue(primitiveConfig.short == 1.toShort())
         assertTrue(primitiveConfig.nullString == "I am not a null string.")
+        assertTrue(primitiveConfig.blankChar == ' ')
+        assertTrue(primitiveConfig.blankString == "")
         assertNull(primitiveConfig.nullInt)
         assertNull(primitiveConfig.nullLong)
         assertNull(primitiveConfig.nullDouble)
@@ -67,6 +70,13 @@ class IntegrationTests {
         assertNull(primitiveConfig.nullByte)
         assertNull(primitiveConfig.nullChar)
         assertNull(primitiveConfig.nullShort)
+    }
+
+    @Test
+    fun `Empty char throws runtime exception`() {
+        assertThrows<EnvyLoaderException> {
+            Envy.load<PrimitiveConfigForEmptyChar>()
+        }
     }
 
     @Test
@@ -92,13 +102,18 @@ class IntegrationTests {
     fun `environment variables overrides default values` () {
         val primitiveConfig = Envy.load<PrimitiveConfigWithDefaultValuesAndEnvVariables>()
         assertTrue(primitiveConfig.string == "I am a string.")
+        assertTrue(primitiveConfig.stringWithSpace == "   I am a default string     ")
         assertTrue(primitiveConfig.int == 1)
+        assertTrue(primitiveConfig.intWithSpace == 1)
         assertTrue(primitiveConfig.long == 1L)
         assertTrue(primitiveConfig.double == 1.0)
         assertTrue(primitiveConfig.float == 1.0F)
         assertTrue(primitiveConfig.boolean)
         assertTrue(primitiveConfig.byte == Byte.MAX_VALUE)
         assertTrue(primitiveConfig.char == 'a')
+        assertTrue(primitiveConfig.charWithSpace == ' ')
+        assertTrue(primitiveConfig.short == 1.toShort())
+        assertTrue(primitiveConfig.shortWithSpace == 2.toShort())
     }
 
     @Test
@@ -175,17 +190,208 @@ class IntegrationTests {
     }
 
     @Test
-    fun `comma separated values are resolved as list`() {
-        val config = Envy.load<ConfigWithList>()
+    fun `comma separated enum values are resolved as list of enums`() {
+        val config = Envy.load<ConfigWithListOfEnums>()
+        assertTrue { config.listOfEnums == listOf(Enum.STRING_ONE, Enum.STRING_TWO) }
+        assertTrue { config.listOfEnumsWithDefaults == listOf(Enum.STRING_ONE, Enum.STRING_TWO) }
+        assertTrue { config.listOfEnumsWithPaddedDefaults == listOf(Enum.STRING_ONE, Enum.STRING_TWO) }
+        assertTrue { config.listOfEnumsWithSpace == listOf(Enum.STRING_ONE, Enum.STRING_TWO) }
+        assertNull (config.listOfEnumsMissing)
+        assertTrue { config.listOfNullableEnumsWithMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableEnumsWithOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableEnumsWithOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableEnumsWithMixedValues == listOf(Enum.STRING_ONE, null, Enum.STRING_TWO ,null) }
+
+    }
+
+    @Test
+    fun `comma separated string values are resolved as list of strings`() {
+        val config = Envy.load<ConfigWithListOfStrings>()
         assertTrue { config.listOfStrings == listOf("STRING_ONE", "STRING_TWO") }
         assertTrue { config.listOfStringsWithDefaults == listOf("STRING_ONE", "STRING_TWO") }
-        assertNull (config.missingListOfStrings)
-        assertTrue { config.listOfStringsWithSpace == listOf("STRING_ONE", "STRING_TWO") }
+        assertTrue { config.listOfStringsWithPaddedDefaults == listOf(" STRING_ONE ", " STRING_TWO ") }
+        assertTrue { config.listOfStringsWithSpace == listOf("STRING_ONE", " STRING_TWO") }
+        assertNull (config.listOfStringsMissing)
         assertTrue { config.listOfStringsWithMissingValues == listOf("") }
         assertTrue { config.listOfStringsWithOnlyComma == listOf("", "") }
         assertTrue { config.listOfStringsWithOnlyCommas == listOf("", "", "") }
-        assertTrue { config.listOfStringsWithBlankValues == listOf("", "STRING_TWO", "") }
+        assertTrue { config.listOfStringsWithMixedValues == listOf("STRING_ONE", "", " STRING_TWO", " ") }
+        assertTrue { config.listOfNullableStringsWithMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableStringsWithOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableStringsWithOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableStringsWithMixedValues == listOf("STRING_ONE", null, " STRING_TWO", "    ") }
+        assertTrue { config.listOfStringsWithDefaultMissingValues == listOf("") }
+        assertTrue { config.listOfStringsWithDefaultOnlyComma == listOf("", "") }
+        assertTrue { config.listOfStringsWithDefaultOnlyCommas == listOf("", "", "") }
+        assertTrue { config.listOfNullableStringsWithDefaultMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableStringsWithDefaultOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableStringsWithDefaultOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableStringsWithMixedDefaultValues == listOf("STRING_ONE", null, " STRING_TWO", " ") }
         assertTrue { config.listOfStringsWithIncorrectTypeA == listOf("1") }
         assertTrue { config.listOfStringsWithIncorrectTypeB == listOf("1.0") }
+    }
+
+    @Test
+    fun `comma separated char values are resolved as list of characters`() {
+        val config = Envy.load<ConfigWithListOfChars>()
+        assertTrue { config.listOfChars == listOf('a', 'b') }
+        assertTrue { config.listOfCharsWithDefaults == listOf(' ', 'B') }
+        assertNull (config.listOfCharsMissing)
+        assertTrue { config.listOfCharsWithMixedValues == listOf('a', 'b', ' ') }
+        assertTrue { config.listOfNullableCharsWithMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableCharsWithOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableCharsWithOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableCharsWithMixedValues == listOf('a', null, 'b', ' ') }
+        assertTrue { config.listOfNullableCharsWithDefaultMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableCharsWithDefaultOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableCharsWithDefaultOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableCharsWithMixedDefaultValues == listOf('a', null, 'b', ' ') }
+        assertTrue { config.listOfCharsWithIncorrectTypeA == listOf('1') }
+    }
+
+    @Test
+    fun `comma separated int values are resolved as list of ints`() {
+        val config = Envy.load<ConfigWithListOfInts>()
+        assertTrue { config.listOfInts == listOf(1,2) }
+        assertTrue { config.listOfIntsWithDefaults == listOf(1,2) }
+        assertTrue { config.listOfIntsWithPaddedDefaults == listOf(1,2) }
+        assertTrue { config.listOfIntsWithSpace == listOf(1,2) }
+        assertNull (config.listOfIntsMissing)
+        /*assertThrows<EnvyLoaderException> { config.listOfIntsWithMissingValues }
+        assertThrows<EnvyLoaderException> { config.listOfIntsWithOnlyComma }
+        assertThrows<EnvyLoaderException> { config.listOfIntsWithOnlyCommas }
+        assertThrows<EnvyLoaderException> { config.listOfIntsWithMixedValues }
+        */
+
+        assertTrue { config.listOfNullableIntsWithMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableIntsWithOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableIntsWithOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableIntsWithMixedValues == listOf(10, null, 20, null) }
+        /*assertTrue { config.listOfIntsWithDefaultMissingValues == listOf("") }
+        assertTrue { config.listOfIntsWithDefaultOnlyComma == listOf("", "") }
+        assertTrue { config.listOfIntsWithDefaultOnlyCommas == listOf("", "", "") }
+
+        */
+        assertTrue { config.listOfNullableIntsWithDefaultMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableIntsWithDefaultOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableIntsWithDefaultOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableIntsWithMixedDefaultValues == listOf(1, null, 2, null) }
+        //assertTrue { config.listOfIntsWithIncorrectTypeA == listOf("1") }
+        //assertTrue { config.listOfIntsWithIncorrectTypeB == listOf("1.0") }
+    }
+
+    @Test
+    fun `comma separated long values are resolved as list of longs`() {
+        val config = Envy.load<ConfigWithListOfLongs>()
+        assertTrue { config.listOfLongs == listOf(1L, 2L) }
+        assertTrue { config.listOfLongsWithDefaults == listOf(1L, 2L) }
+        assertTrue { config.listOfLongsWithPaddedDefaults == listOf(1L, 2L) }
+        assertTrue { config.listOfLongsWithSpace == listOf(1L, 2L) }
+        assertNull(config.listOfLongsMissing)
+        assertTrue { config.listOfNullableLongsWithMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableLongsWithOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableLongsWithOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableLongsWithMixedValues == listOf(10L, null, 20L) }
+        assertTrue { config.listOfNullableLongsWithDefaultMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableLongsWithDefaultOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableLongsWithDefaultOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableLongsWithMixedDefaultValues == listOf(1L, null, 2L) }
+    }
+
+    @Test
+    fun `comma separated double values are resolved as list of doubles`() {
+        val config = Envy.load<ConfigWithListOfDoubles>()
+        assertTrue { config.listOfDoubles == listOf(1.0, 2.0) }
+        assertTrue { config.listOfDoublesWithDefaults == listOf(1.0, 2.0) }
+        assertTrue { config.listOfDoublesWithPaddedDefaults == listOf(1.0, 2.0) }
+        assertTrue { config.listOfDoublesWithSpace == listOf(1.0, 2.0) }
+        assertNull(config.listOfDoublesMissing)
+        assertTrue { config.listOfNullableDoublesWithMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableDoublesWithOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableDoublesWithOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableDoublesWithMixedValues == listOf(10.0, null, 20.0) }
+        assertTrue { config.listOfNullableDoublesWithDefaultMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableDoublesWithDefaultOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableDoublesWithDefaultOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableDoublesWithMixedDefaultValues == listOf(1.0, null, 2.0) }
+    }
+
+    @Test
+    fun `comma separated float values are resolved as list of floats`() {
+        val config = Envy.load<ConfigWithListOfFloats>()
+        assertTrue { config.listOfFloats == listOf(1.0F, 2.0F) }
+        assertTrue { config.listOfFloatsWithDefaults == listOf(1.0F, 2.0F) }
+        assertTrue { config.listOfFloatsWithPaddedDefaults == listOf(1.0F, 2.0F) }
+        assertTrue { config.listOfFloatsWithSpace == listOf(1.0F, 2.0F) }
+        assertNull(config.listOfFloatsMissing)
+        assertTrue { config.listOfNullableFloatsWithMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableFloatsWithOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableFloatsWithOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableFloatsWithMixedValues == listOf(10.0F, null, 20.0F) }
+        assertTrue { config.listOfNullableFloatsWithDefaultMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableFloatsWithDefaultOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableFloatsWithDefaultOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableFloatsWithMixedDefaultValues == listOf(1.0F, null, 2.0F) }
+    }
+
+    @Test
+    fun `comma separated short values are resolved as list of shorts`() {
+        val config = Envy.load<ConfigWithListOfShorts>()
+        assertTrue { config.listOfShorts == listOf(1.toShort(), 2.toShort()) }
+        assertTrue { config.listOfShortsWithDefaults == listOf(1.toShort(), 2.toShort()) }
+        assertTrue { config.listOfShortsWithPaddedDefaults == listOf(1.toShort(), 2.toShort()) }
+        assertTrue { config.listOfShortsWithSpace == listOf(1.toShort(), 2.toShort()) }
+        assertNull(config.listOfShortsMissing)
+        assertTrue { config.listOfNullableShortsWithMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableShortsWithOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableShortsWithOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableShortsWithMixedValues == listOf(10.toShort(), null, 20.toShort()) }
+        assertTrue { config.listOfNullableShortsWithDefaultMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableShortsWithDefaultOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableShortsWithDefaultOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableShortsWithMixedDefaultValues == listOf(1.toShort(), null, 2.toShort()) }
+    }
+
+    @Test
+    fun `comma separated byte values are resolved as list of bytes`() {
+        val config = Envy.load<ConfigWithListOfBytes>()
+        assertTrue { config.listOfBytes == listOf(1.toByte(), 2.toByte()) }
+        assertTrue { config.listOfBytesWithDefaults == listOf(1.toByte(), 2.toByte()) }
+        assertTrue { config.listOfBytesWithPaddedDefaults == listOf(1.toByte(), 2.toByte()) }
+        assertTrue { config.listOfBytesWithSpace == listOf(1.toByte(), 2.toByte()) }
+        assertNull(config.listOfBytesMissing)
+        assertTrue { config.listOfNullableBytesWithMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableBytesWithOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableBytesWithOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableBytesWithMixedValues == listOf(10.toByte(), null, 20.toByte()) }
+        assertTrue { config.listOfNullableBytesWithDefaultMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableBytesWithDefaultOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableBytesWithDefaultOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableBytesWithMixedDefaultValues == listOf(1.toByte(), null, 2.toByte()) }
+    }
+
+    @Test
+    fun `comma separated boolean values are resolved as list of booleans`() {
+        val config = Envy.load<ConfigWithListOfBooleans>()
+        assertTrue { config.listOfBooleans == listOf(true, false) }
+        assertTrue { config.listOBooleanWithDefaults == listOf(true, false) }
+        assertTrue { config.listOfBooleansWithPaddedDefaults == listOf(true, false) }
+        assertTrue { config.listOfBooleansWithSpace == listOf(true, false) }
+        assertNull(config.listOfBooleansMissing)
+        assertTrue { config.listOfNullableBooleansWithMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableBooleansWithOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableBooleansWithOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableBooleansWithMixedValues == listOf(true, null, false) }
+        assertTrue { config.listOfNullableBooleansWithDefaultMissingValues == listOf(null) }
+        assertTrue { config.listOfNullableBooleansWithDefaultOnlyComma == listOf(null, null) }
+        assertTrue { config.listOfNullableBooleansWithDefaultOnlyCommas == listOf(null, null, null) }
+        assertTrue { config.listOfNullableBooleansWithMixedDefaultValues == listOf(true, null, false, false) }
+    }
+
+    @Test
+    fun `invalid values for list of ints`() {
+        assertThrows<EnvyLoaderException> {
+             Envy.load<ConfigWithInvalidListOfInts>()
+        }
     }
 }

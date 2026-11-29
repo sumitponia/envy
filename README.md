@@ -12,6 +12,7 @@ Assuming the following environment variables.
 export databaseUrl="postgres://localhost/mydb"
 export port=5432
 export API_KEY="my-api-key"
+export SCOPES='READ,,WRITE'
 ```
 
 1. Declare a configuration class with the environment variables and annotate it with envy annotations.
@@ -24,6 +25,7 @@ class AppConfig(
     val debug: Boolean,
     @EnviedName("API_KEY")
     val apiKey: String?,
+    val scopes: List<String?>,
 )
 ```
 
@@ -34,6 +36,7 @@ val config = Envy.load<AppConfig>()
 // port = 5432                                  (from env)
 // debug = false                                (from @EnviedDefault)
 // apiKey = null                                (nullable, no env var)
+// SCOPES = [READ, null, WRITE]
 ```
 
 ### Dependencies
@@ -44,15 +47,15 @@ plugins {
 }
 
 dependencies {
-    implementation("io.github.allopensource:envy:0.3.2") // runtime component
-    ksp("io.github.allopensource:envy-ksp:0.3.2")        // compiletime component
+    implementation("io.github.allopensource:envy:0.3.3") // runtime component
+    ksp("io.github.allopensource:envy-ksp:0.3.3")        // compiletime component
 }
 ```
 
 ## Features
 
 - Compile-time code generation via KSP — no reflection at runtime
-- Supports Kotlin primitives, enums, nullable types, and lists (see [Supported types](#supported-types))
+- Supports Kotlin primitives, enums, nullable types, and comma-separated `List<T>` properties for every scalar and enum type (including `List<T?>` for nullable elements — see [Supported types](#supported-types))
 - Supports default values with `@EnviedDefault`
 - Custom environment variable names with `@EnviedName`
 - Singleton caching — repeated `load()` calls return the same instance
@@ -84,15 +87,24 @@ For each property, envy resolves the value in this order:
 | `Char` |
 | Kotlin `enum class` types |
 
+Scalar `String`, `Char`, and enum values are **not** trimmed. Other scalars are trimmed before parsing. See [Trim rules](docs/TRIMLOGIC.md).
+
 ### List types
 
-A property of type `List<T>` is read from **one** environment variable. The value is split on commas; each item is then parsed according to `T`. Supported element types are listed below; more will be added over time.
+A property of type `List<T>` is read from **one** environment variable. The value is split on commas; each segment is then parsed according to `T`.
 
 | `T` | Parsing |
 |-----|---------|
-| `String` | Split on `,`, then trim whitespace around each item. Items are not converted to other types. |
+| `String` | Each segment is kept as-is (not trimmed). |
+| `Char` | Each segment must be exactly one character (not trimmed). |
+| `Int`, `Long`, `Short`, `Byte` | Each segment is trimmed, then parsed. |
+| `Double`, `Float` | Each segment is trimmed, then parsed. |
+| `Boolean` | Each segment is trimmed, then parsed with `toBooleanStrict()`. |
+| Kotlin `enum class` | Each segment is trimmed, then passed to `valueOf()`. |
 
-`List<T>?` follows the same [resolution order](#resolution-order) as other nullable properties. See [List properties](#list-properties) for usage, defaults, and `List<String>` examples.
+Use `List<T>?` when the whole list may be absent (same [resolution order](#resolution-order) as other nullable properties). Use `List<T?>` when individual comma-separated slots may be empty or whitespace-only — see [Nullable list elements](#nullable-list-elements).
+
+How values are trimmed, and how list segments map to elements (including blank slots), is documented in [Trim rules](docs/TRIMLOGIC.md) and [List mapping](docs/LISTMAPPING.md).
 
 Environment variable names match property names by default. Use `@EnviedName` to map a property to a different environment variable name (for example, `DATABASE_URL` instead of `url`).
 
@@ -134,51 +146,101 @@ class AppConfig(
 
 With `@EnviedDefault`, the default constant name is passed to `valueOf()` when the variable is unset.
 
+For several enum values in one variable, use `List<YourEnum>` with the same comma-separated constant names (each segment is trimmed before `valueOf()`):
+
+```kotlin
+enum class Role { ADMIN, USER }
+
+@Envied
+class AppConfig(
+    @EnviedDefault("USER,ADMIN")
+    val roles: List<Role>,
+)
+```
+
 ## List properties
 
-Declare a `List<T>` property when one environment variable holds several values. Which `T` values envy parses is listed under [List types](#list-types).
+Declare a `List<T>` property when one environment variable holds several values. Supported element types are listed under [List types](#list-types).
 
 ```kotlin
 @Envied
 class AppConfig(
     val hosts: List<String>,
 
+    @EnviedDefault("8080,8443")
+    val ports: List<Int>,
+
     @EnviedDefault("STRING_ONE,STRING_TWO")
     val tags: List<String>,
 
-    val extraHosts: List<String>?,
+    val optionalTags: List<String>?,
+
+    val labelsWithGaps: List<String?>,
 )
 ```
 
 ```bash
 export hosts="STRING_ONE,STRING_TWO"
+export optionalTags=""
+export labelsWithGaps="prod,, staging"
 ```
 
 ```kotlin
 val config = Envy.load<AppConfig>()
-// hosts      = ["STRING_ONE", "STRING_TWO"]   (from env)
-// tags       = ["STRING_ONE", "STRING_TWO"]   (from @EnviedDefault; env unset)
-// extraHosts = null                           (nullable, env unset)
+// hosts           = ["STRING_ONE", "STRING_TWO"]   (from env)
+// ports           = [8080, 8443]                   (from @EnviedDefault; env unset)
+// tags            = ["STRING_ONE", "STRING_TWO"]   (from @EnviedDefault; env unset)
+// optionalTags    = [""]                           (empty env var is still "set")
+// labelsWithGaps  = ["prod", null, " staging"]     (List<String?>; middle slot empty)
 ```
 
-`@EnviedDefault` uses the same comma-separated form. Items in both the environment value and the default are trimmed.
+`@EnviedDefault` uses the same comma-separated form as the environment variable. Segments follow the same trim and conversion rules as when reading from the environment (see [Trim rules](docs/TRIMLOGIC.md)).
 
-An **empty** environment variable is set, so it is not treated as missing: it is parsed, not replaced by `@EnviedDefault` or `null`.
+An **empty** environment variable is still set, so it is parsed rather than falling through to `@EnviedDefault` or `null`.
 
-### `List<String>` parsing
+### `List<String>` examples
 
-| Environment value | Result |
-|-------------------|--------|
+| Environment value | `List<String>` result |
+|-------------------|------------------------|
 | `STRING_ONE,STRING_TWO` | `["STRING_ONE", "STRING_TWO"]` |
-| `STRING_ONE, STRING_TWO` | `["STRING_ONE", "STRING_TWO"]` (spaces around items are trimmed) |
+| `STRING_ONE, STRING_TWO` | `["STRING_ONE", " STRING_TWO"]` (segments are not trimmed) |
 | *(empty string)* | `[""]` |
 | `,` | `["", ""]` |
 | `,,` | `["", "", ""]` |
-| ` ,STRING_TWO     , ` | `["", "STRING_TWO", ""]` |
-| `1` | `["1"]` (numeric-looking values stay strings) |
-| `1.0` | `["1.0"]` (same; `System.getenv` always yields a string) |
+| `STRING_ONE,, STRING_TWO, ` | `["STRING_ONE", "", " STRING_TWO", " "]` |
+| `1` | `["1"]` |
+| `1.0` | `["1.0"]` |
 | *(unset, non-null property)* | `EnvyLoaderException` unless `@EnviedDefault` is present |
 | *(unset, `List<String>?`)* | `null` |
+
+### Other list element types
+
+Numeric and boolean lists trim each segment before parsing, so padding around commas is ignored:
+
+```bash
+export listOfIntsWithSpace="1, 2"   # -> [1, 2]
+export listOfBooleans=" true , false "
+```
+
+Non-nullable element types (`List<Int>`, `List<Boolean>`, and so on) throw at load time when a segment is empty or whitespace-only after trim, because there is no value to parse.
+
+### Nullable list elements
+
+With `List<T?>`, blank slots in the comma-separated value can become `null`. The rules depend on `T`:
+
+| Element type | Becomes `null` when the segment is… |
+|--------------|-------------------------------------|
+| `String?`, `Char?` | Empty (`""`) only. Whitespace-only segments stay as-is (`" "` is a valid string or char). |
+| Other nullable types (`Int?`, `Boolean?`, enums, …) | Empty **or** whitespace-only (after considering list trim rules). |
+
+| Environment value | `List<String?>` | `List<Int?>` |
+|-------------------|-----------------|--------------|
+| *(empty string)* | `[null]` | `[null]` |
+| `,` | `[null, null]` | `[null, null]` |
+| `a,,b` | `["a", null, "b"]` | — |
+| `10,,20,   ` | — | `[10, null, 20, null]` |
+
+Full tables and edge cases are in [List mapping](docs/LISTMAPPING.md).
 
 ## Custom environment variable names
 
@@ -211,7 +273,7 @@ val config = Envy.load<DatabaseConfig>()
 
 The class must have a primary constructor whose parameters are declared as `val` or `var` properties.
 
-Use `@EnviedDefault` on a property to supply a fallback when the corresponding environment variable is not set. The `defaultValue` is always a string and is parsed to the property type at compile time (for example `"5432"` for an `Int`, `"false"` for a `Boolean`, `"INFO"` for a `LogLevel` enum, `"STRING_ONE,STRING_TWO"` for a `List<String>`).
+Use `@EnviedDefault` on a property to supply a fallback when the corresponding environment variable is not set. The `defaultValue` is always a string and is parsed to the property type at compile time (for example `"5432"` for an `Int`, `"false"` for a `Boolean`, `"INFO"` for a `LogLevel` enum, `"8080,8443"` for a `List<Int>`, or `"STRING_ONE,,STRING_TWO"` for a `List<String?>`).
 
 ### 3. Load at runtime
 
