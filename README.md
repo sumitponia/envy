@@ -3,7 +3,7 @@
 </p>
 <h1 align="center">Type-safe, reflection-free environment configuration for Kotlin, powered by KSP.</h1>
 
-**Website:** [allopensource.github.io/envy](https://allopensource.github.io/envy)
+**Website:** [allopensource.github.io/envy](https://sumitponia.github.io/envy)
 
 ### Usage: Super simple and easy to use.
 
