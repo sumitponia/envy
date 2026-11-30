@@ -3,6 +3,7 @@ package io.github.allopensource.envy.tests
 import io.github.allopensource.envy.EnviedDefault
 import io.github.allopensource.envy.Envy
 import io.github.allopensource.envy.EnvyLoaderException
+import io.github.allopensource.envy.EnvyValues
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -157,6 +158,19 @@ class IntegrationTests {
         val config = Envy.load<ConfigWithEnums>()
         assertTrue { config.stringOneEnum == ConfigWithEnums.Enum.STRING_ONE }
         assertTrue { config.stringTwoEnum == ConfigWithEnums.Enum.STRING_TWO }
+    }
+
+    @Test
+    fun `generated loaders read stringOneEnum through EnvyValues`() {
+        val buildDir = File(System.getProperty("buildDir"))
+        val generated = buildDir.resolve(
+            "generated/ksp/main/kotlin/io/github/allopensource/envy/EnvyLoaderForConfigWithEnums.kt"
+        )
+        val content = generated.readText()
+        assertTrue(content.contains("""EnvyValues.read("stringOneEnum")"""))
+        assertFalse(content.contains("System.getenv"))
+        assertTrue(EnvyValues.read("stringOneEnum") == "STRING_ONE")
+        assertNull(EnvyValues.read("envyValueThatIsNotSet"))
     }
 
     @Test

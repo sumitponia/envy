@@ -120,106 +120,106 @@ class {loaderName} : EnvyLoader<{enviedClassName}> {
             val rhs = when (type) {
                 "kotlin.String" ->
                     if(!defaultValue.isNullOrEmpty()) {
-                        """System.getenv("$envVarName") ?: "$defaultValue" """
+                        """EnvyValues.read("$envVarName") ?: "$defaultValue" """
                     }
                     else if (isNullable) {
-                        """System.getenv("$envVarName")"""
+                        """EnvyValues.read("$envVarName")"""
                     } else
-                        """System.getenv("$envVarName")!!"""
+                        """EnvyValues.read("$envVarName")!!"""
 
                 "kotlin.Int" ->
                     if(!defaultValue.isNullOrEmpty()) {
-                        """System.getenv("$envVarName")?.trim()?.toInt() ?: ${defaultValue.trim().toInt()} """
+                        """EnvyValues.read("$envVarName")?.trim()?.toInt() ?: ${defaultValue.trim().toInt()} """
                     }
                     else if (isNullable) {
-                        """System.getenv("$envVarName")?.trim()?.toInt()"""
+                        """EnvyValues.read("$envVarName")?.trim()?.toInt()"""
                     } else
-                        """System.getenv("$envVarName")!!.trim().toInt()"""
+                        """EnvyValues.read("$envVarName")!!.trim().toInt()"""
 
                 "kotlin.Long" ->
                     if(!defaultValue.isNullOrEmpty()) {
-                        """System.getenv("$envVarName")?.trim()?.toLong() ?: ${defaultValue.trim().toLong()} """
+                        """EnvyValues.read("$envVarName")?.trim()?.toLong() ?: ${defaultValue.trim().toLong()} """
                     }
                     else if (isNullable) {
-                        """System.getenv("$envVarName")?.trim()?.toLong()"""
+                        """EnvyValues.read("$envVarName")?.trim()?.toLong()"""
                     } else
-                        """System.getenv("$envVarName")!!.trim().toLong()"""
+                        """EnvyValues.read("$envVarName")!!.trim().toLong()"""
 
                 "kotlin.Boolean" ->
                     if(!defaultValue.isNullOrEmpty()) {
-                        """System.getenv("$envVarName")?.trim()?.toBooleanStrict() ?: ${defaultValue.trim().toBooleanStrict()} """
+                        """EnvyValues.read("$envVarName")?.trim()?.toBooleanStrict() ?: ${defaultValue.trim().toBooleanStrict()} """
                     }
                     else if (isNullable) {
-                        """System.getenv("$envVarName")?.trim()?.toBooleanStrict()"""
+                        """EnvyValues.read("$envVarName")?.trim()?.toBooleanStrict()"""
                     } else
-                        """System.getenv("$envVarName")!!.trim().toBooleanStrict()"""
+                        """EnvyValues.read("$envVarName")!!.trim().toBooleanStrict()"""
 
                 "kotlin.Double" ->
                     if(!defaultValue.isNullOrEmpty()) {
-                        """System.getenv("$envVarName")?.trim()?.toDouble() ?: ${defaultValue.trim().toDouble()} """
+                        """EnvyValues.read("$envVarName")?.trim()?.toDouble() ?: ${defaultValue.trim().toDouble()} """
                     }
                     else if (isNullable) {
-                        """System.getenv("$envVarName")?.trim()?.toDouble()"""
+                        """EnvyValues.read("$envVarName")?.trim()?.toDouble()"""
                     } else
-                        """System.getenv("$envVarName")!!.trim().toDouble()"""
+                        """EnvyValues.read("$envVarName")!!.trim().toDouble()"""
 
                 "kotlin.Float" ->
                     if(!defaultValue.isNullOrEmpty()) {
-                        """System.getenv("$envVarName")?.trim()?.toFloat() ?: ${defaultValue.trim().toFloat()}F """
+                        """EnvyValues.read("$envVarName")?.trim()?.toFloat() ?: ${defaultValue.trim().toFloat()}F """
                     }
                     else if (isNullable) {
-                        """System.getenv("$envVarName")?.trim()?.toFloat()"""
+                        """EnvyValues.read("$envVarName")?.trim()?.toFloat()"""
                     } else
-                        """System.getenv("$envVarName")!!.trim().toFloat()"""
+                        """EnvyValues.read("$envVarName")!!.trim().toFloat()"""
 
                 "kotlin.Short" ->
                     if(!defaultValue.isNullOrEmpty()) {
-                        """System.getenv("$envVarName")?.trim()?.toShort() ?: ${defaultValue.trim().toShort()} """
+                        """EnvyValues.read("$envVarName")?.trim()?.toShort() ?: ${defaultValue.trim().toShort()} """
                     }
                     else if (isNullable) {
-                        """System.getenv("$envVarName")?.trim()?.toShort()"""
+                        """EnvyValues.read("$envVarName")?.trim()?.toShort()"""
                     } else
-                        """System.getenv("$envVarName")!!.trim().toShort()"""
+                        """EnvyValues.read("$envVarName")!!.trim().toShort()"""
 
                 "kotlin.Char" ->
                     if(!defaultValue.isNullOrEmpty()) {
-                        """System.getenv("$envVarName")?.single() ?: '${defaultValue.single()}' """
+                        """EnvyValues.read("$envVarName")?.single() ?: '${defaultValue.single()}' """
                     }
                     else if (isNullable) {
-                        """System.getenv("$envVarName")?.singleOrNull()"""
+                        """EnvyValues.read("$envVarName")?.singleOrNull()"""
                     } else
-                        """System.getenv("$envVarName")!!.single()"""
+                        """EnvyValues.read("$envVarName")!!.single()"""
 
                 "kotlin.Byte" ->
                     if(!defaultValue.isNullOrEmpty()) {
-                        """System.getenv("$envVarName")?.trim()?.toByte() ?: ${defaultValue.trim().toByte()} """
+                        """EnvyValues.read("$envVarName")?.trim()?.toByte() ?: ${defaultValue.trim().toByte()} """
                     }
                     else if (isNullable) {
-                        """System.getenv("$envVarName")?.trim()?.toByte()"""
+                        """EnvyValues.read("$envVarName")?.trim()?.toByte()"""
                     } else
-                        """System.getenv("$envVarName")!!.trim().toByte()"""
+                        """EnvyValues.read("$envVarName")!!.trim().toByte()"""
 
                 "kotlin.collections.List" -> {
                     val elementType = resolvedType.arguments.first().type?.resolve() ?: throw EnvyConfigurationException("Unable to determine element type for $resolvedType") // type of first argument -> type of all arguments, what happens if the list is null // check this test case
                     val envMap = mapEnvItem(elementType)
                     if (defaultValue!=null) {
                         val defaults = mapDefaultItems(elementType, defaultValue)
-                        """System.getenv("$envVarName")?.split(",")?.map { $envMap } ?: listOf($defaults)"""
+                        """EnvyValues.read("$envVarName")?.split(",")?.map { $envMap } ?: listOf($defaults)"""
                     } else if (isNullable) {
-                        """System.getenv("$envVarName")?.split(",")?.map { $envMap }"""
+                        """EnvyValues.read("$envVarName")?.split(",")?.map { $envMap }"""
                     } else
-                        """System.getenv("$envVarName")!!.split(",").map { $envMap }"""
+                        """EnvyValues.read("$envVarName")!!.split(",").map { $envMap }"""
                 }
 
                 else -> {
                     if (isEnum) {
                         if(!defaultValue.isNullOrEmpty()) {
-                            """$type.valueOf((System.getenv("$envVarName") ?: "$defaultValue").trim())"""
+                            """$type.valueOf((EnvyValues.read("$envVarName") ?: "$defaultValue").trim())"""
                         }
                         else if (isNullable) {
-                            """System.getenv("$envVarName")?.takeIf { it.isNotBlank() }?.trim()?.let { $type.valueOf(it) }"""
+                            """EnvyValues.read("$envVarName")?.takeIf { it.isNotBlank() }?.trim()?.let { $type.valueOf(it) }"""
                         } else
-                            """$type.valueOf(System.getenv("$envVarName")!!.trim())"""
+                            """$type.valueOf(EnvyValues.read("$envVarName")!!.trim())"""
                     }
                     else {
                         throw EnvyConfigurationException("Unsupported property type encountered while generating Loader : $type")
