@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Envy — Type-Safe, Reflection-Free Environment Configuration for Kotlin | KSP</title>
-  <meta name="description" content="Envy is a Kotlin library for loading environment variables into type-safe configuration classes. Compile-time code generation with KSP — no reflection at runtime. Supports primitives, enums, comma-separated List&lt;T&gt; for every scalar and enum type (including nullable elements), defaults, and singleton caching.">
-  <meta name="keywords" content="Kotlin environment variables, type-safe configuration Kotlin, KSP Kotlin Symbol Processing, reflection-free configuration, Envy Kotlin library, JVM configuration, compile-time code generation, Kotlin backend, environment configuration, @Envied, ServiceLoader Kotlin, Kotlin KSP processor, Kotlin primitives config, Kotlin enum configuration, application configuration Kotlin">
+  <title>Envy — Type-Safe, Reflection-Free Configuration for Kotlin | KSP</title>
+  <meta name="description" content="Envy is a Kotlin library that loads YAML, environment variables, and defaults into type-safe configuration classes. KSP generates the type conversions so loading does not use reflection. Supports primitives, enums, comma-separated List&lt;T&gt;, and singleton caching.">
+  <meta name="keywords" content="Kotlin YAML configuration, Kotlin environment variables, type-safe configuration Kotlin, KSP Kotlin Symbol Processing, reflection-free configuration, Envy Kotlin library, JVM configuration, application.yaml, @Envied, ServiceLoader Kotlin">
   <meta name="author" content="Sumit Ponia">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://allopensource.github.io/envy/">
@@ -13,15 +13,15 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://allopensource.github.io/envy/">
-  <meta property="og:title" content="Envy — Type-Safe Environment Configuration for Kotlin">
-  <meta property="og:description" content="Load environment variables into Kotlin configuration classes with compile-time KSP code generation. Primitives, enums, and comma-separated lists—no reflection.">
+  <meta property="og:title" content="Envy — Type-Safe Configuration for Kotlin">
+  <meta property="og:description" content="Load YAML, environment variables, and defaults into Kotlin configuration classes. KSP generates the type conversions so loading does not use reflection.">
   <meta property="og:image" content="https://allopensource.github.io/envy/assets/logo.png">
   <meta property="og:site_name" content="Envy">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Envy — Type-Safe Environment Configuration for Kotlin">
-  <meta name="twitter:description" content="Kotlin library for type-safe, reflection-free environment configuration powered by KSP. Supports comma-separated List&lt;T&gt; for all scalar and enum types.">
+  <meta name="twitter:title" content="Envy — Type-Safe Configuration for Kotlin">
+  <meta name="twitter:description" content="Kotlin library for type-safe, reflection-free configuration powered by KSP. Reads YAML, environment variables, and defaults.">
   <meta name="twitter:image" content="https://allopensource.github.io/envy/assets/logo.png">
 
   <link rel="icon" type="image/png" href="assets/logo.png">
@@ -37,10 +37,10 @@
     "name": "Envy",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Cross-platform",
-    "description": "Type-safe, reflection-free environment configuration library for Kotlin, powered by KSP compile-time code generation.",
+    "description": "Type-safe, reflection-free configuration library for Kotlin. Reads YAML, environment variables, and defaults. KSP generates the type conversions so loading does not use reflection.",
     "url": "https://allopensource.github.io/envy/",
     "downloadUrl": "https://github.com/allopensource/envy",
-    "softwareVersion": "0.3.4",
+    "softwareVersion": "0.4.0",
     "license": "https://opensource.org/licenses/MIT",
     "programmingLanguage": "Kotlin",
     "author": {
@@ -48,7 +48,7 @@
       "name": "Sumit Ponia"
     },
     "codeRepository": "https://github.com/allopensource/envy",
-    "keywords": "Kotlin, KSP, environment variables, type-safe configuration, reflection-free"
+    "keywords": "Kotlin, KSP, YAML, environment variables, type-safe configuration, reflection-free"
   }
   </script>
 </head>
@@ -80,11 +80,11 @@
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-content">
-          <p class="eyebrow">Kotlin · KSP · Environment Configuration</p>
-          <h1>Type-safe, reflection-free environment configuration for Kotlin</h1>
+          <p class="eyebrow">Kotlin · KSP · Configuration</p>
+          <h1>Type-safe, reflection-free configuration for Kotlin</h1>
           <p class="hero-lead">
-            Stop hand-rolling <code>System.getenv()</code> calls, string parsing, and default-value logic.
-            <strong>Envy</strong> loads environment variables into ordinary Kotlin classes — with compile-time code generation and zero reflection at runtime.
+            <strong>Envy</strong> reads YAML, environment variables, and defaults into ordinary Kotlin classes —
+            KSP generates the type conversions, so runtime loading does not use reflection to decide the type.
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#quickstart">Get Started</a>
@@ -93,11 +93,11 @@
           <p class="hero-meta">
             <span>MIT License</span>
             <span>JDK 17+</span>
-            <span>v0.3.4</span>
+            <span>v0.4.0</span>
           </p>
         </div>
         <div class="hero-visual">
-          <img src="assets/logo.png" alt="Envy — Kotlin environment configuration library" width="320" height="320">
+          <img src="assets/logo.png" alt="Envy — Kotlin configuration library" width="320" height="320">
         </div>
       </div>
     </section>
@@ -106,46 +106,46 @@
       <div class="container narrow">
         <h2 id="problem-heading">Configuration looks simple — until your app grows</h2>
         <p>
-          A few environment variables are easy enough:
-        </p>
-        <pre class="code-block"><code><span class="tok-keyword">val</span> databaseUrl = System.getenv(<span class="tok-string">"databaseUrl"</span>)
-<span class="tok-keyword">val</span> port = System.getenv(<span class="tok-string">"port"</span>)?.toInt()</code></pre>
-        <p>
-          But as configuration grows, this approach becomes repetitive. You end up converting strings, handling missing values,
-          defining defaults, validating configuration, and wiring everything together yourself.
+          A YAML file, an environment variable, and a default are each easy on their own.
+          Together they become repetitive: the same name has to be parsed, the missing case handled, and the precedence kept straight.
         </p>
         <p>
           <strong>Envy</strong> gives Kotlin applications a simpler path: declare a configuration class, annotate it, and load it in one line.
+          Each property is read from the environment, then from YAML, then from <code>@EnviedDefault</code>.
         </p>
       </div>
     </section>
 
     <section id="features" class="features section" aria-labelledby="features-heading">
       <div class="container">
-        <h2 id="features-heading">Why use Envy for Kotlin environment configuration?</h2>
+        <h2 id="features-heading">Why use Envy for Kotlin configuration?</h2>
         <p class="section-intro">
-          A small, focused library for JVM and Kotlin backends that need reliable, type-safe access to environment variables.
+          A small, focused library for JVM and Kotlin backends that need type-safe configuration from YAML, environment variables, and defaults.
         </p>
         <div class="feature-grid">
           <article class="feature-card">
-            <h3>Compile-time KSP generation</h3>
-            <p>Kotlin Symbol Processing (KSP) generates loader classes at build time. No reflection, no magic — inspect generated code in <code>build/generated/ksp</code>.</p>
+            <h3>KSP generation</h3>
+            <p>KSP writes the conversion for each property type into the loader. Loading does not use reflection to decide the type. Inspect the generated code in <code>build/generated/ksp</code>.</p>
           </article>
           <article class="feature-card">
             <h3>Type-safe primitives, enums, and lists</h3>
-            <p>Supports every scalar and enum type, plus comma-separated <code>List&lt;T&gt;</code> properties (including <code>List&lt;T?&gt;</code> for nullable elements). One environment variable per list; segments are parsed according to <code>T</code>.</p>
+            <p>Supports every scalar and enum type, plus comma-separated <code>List&lt;T&gt;</code> properties (including <code>List&lt;T?&gt;</code> for nullable elements). One value per list, from YAML or the environment; segments are parsed according to <code>T</code>.</p>
+          </article>
+          <article class="feature-card">
+            <h3>YAML, environment, and defaults</h3>
+            <p>Each property is resolved from an environment variable, then classpath YAML, then <code>@EnviedDefault</code>. <code>Envy.load&lt;T&gt;()</code> reads <code>application.yaml</code>, then <code>application.yml</code>. Pass a file name to choose another resource.</p>
           </article>
           <article class="feature-card">
             <h3>Explicit defaults</h3>
-            <p>Use <code>@EnviedDefault</code> for fallback values when an environment variable is unset. Defaults are always explicit — no hidden constructor defaults.</p>
+            <p>Use <code>@EnviedDefault</code> when a name is unset in both the environment and the YAML file. Defaults are always explicit — no hidden constructor defaults.</p>
           </article>
           <article class="feature-card">
             <h3>Nullable properties</h3>
-            <p>Optional configuration? Declare nullable types. Envy resolves unset variables to <code>null</code> when no default is provided.</p>
+            <p>Optional configuration? Declare nullable types. Envy resolves an unset name to <code>null</code> when no default is provided.</p>
           </article>
           <article class="feature-card">
-            <h3>Custom env var names</h3>
-            <p>Use <code>@EnviedName</code> when deployment variables follow a different naming convention than your Kotlin properties (e.g. <code>DATABASE_URL</code> mapped to <code>url</code>).</p>
+            <h3>Custom names</h3>
+            <p>Use <code>@EnviedName</code> when the configured name differs from the Kotlin property (for example <code>DATABASE_URL</code> mapped to <code>url</code>). The same name is the environment variable and the YAML key.</p>
           </article>
           <article class="feature-card">
             <h3>Singleton caching</h3>
@@ -161,7 +161,7 @@
 
     <section id="quickstart" class="quickstart section" aria-labelledby="quickstart-heading">
       <div class="container">
-        <h2 id="quickstart-heading">Quick start: load environment variables in Kotlin</h2>
+        <h2 id="quickstart-heading">Quick start: load configuration in Kotlin</h2>
         <p class="section-intro">Add Envy to your Gradle project and define a configuration class in three steps.</p>
 
         <div class="steps">
@@ -169,15 +169,15 @@
             <span class="step-number">1</span>
             <div>
               <h3>Add dependencies</h3>
-              <p>Enable KSP and add the runtime library plus the compile-time processor.</p>
+              <p>Enable KSP and add the runtime library plus the KSP processor.</p>
               <pre class="code-block"><code><span class="tok-comment">// build.gradle.kts</span>
 plugins {
     id(<span class="tok-string">"com.google.devtools.ksp"</span>) version <span class="tok-string">"2.3.11"</span>
 }
 
 dependencies {
-    implementation(<span class="tok-string">"io.github.allopensource:envy:0.3.4"</span>)
-    ksp(<span class="tok-string">"io.github.allopensource:envy-ksp:0.3.4"</span>)
+    implementation(<span class="tok-string">"io.github.allopensource:envy:0.4.0"</span>)
+    ksp(<span class="tok-string">"io.github.allopensource:envy-ksp:0.4.0"</span>)
 }</code></pre>
             </div>
           </article>
@@ -186,7 +186,7 @@ dependencies {
             <span class="step-number">2</span>
             <div>
               <h3>Declare your configuration class</h3>
-              <p>Annotate a class with <code>@Envied</code>. Property names map directly to environment variable names.</p>
+              <p>Annotate a class with <code>@Envied</code>. Property names are the keys in YAML and the environment.</p>
               <pre class="code-block"><code><span class="tok-annotation">@Envied</span>
 <span class="tok-keyword">class</span> <span class="tok-type">AppConfig</span>(
     <span class="tok-keyword">val</span> databaseUrl: <span class="tok-type">String</span>,
@@ -206,7 +206,8 @@ dependencies {
               <pre class="code-block"><code><span class="tok-keyword">import</span> io.github.allopensource.envy.Envy
 
 <span class="tok-keyword">val</span> config = Envy.load&lt;<span class="tok-type">AppConfig</span>&gt;()
-<span class="tok-comment">// databaseUrl from env, port from env, debug from @EnviedDefault, apiKey nullable</span></code></pre>
+<span class="tok-keyword">val</span> deployed = Envy.load&lt;<span class="tok-type">AppConfig</span>&gt;(<span class="tok-string">"prod.yaml"</span>)
+<span class="tok-comment">// environment, then application.yaml / application.yml, then @EnviedDefault</span></code></pre>
             </div>
           </article>
         </div>
@@ -223,16 +224,16 @@ dependencies {
 )</code></pre>
           <pre class="code-block code-block-sm"><code>LOG_LEVEL=INFO</code></pre>
           <p>
-            For several enum values in one variable, use <code>List&lt;YourEnum&gt;</code> with comma-separated constant names (each segment is trimmed before <code>valueOf()</code>).
+            For several enum values in one property, use <code>List&lt;YourEnum&gt;</code> with comma-separated constant names (each segment is trimmed before <code>valueOf()</code>). The same text works in YAML and in the environment.
           </p>
         </div>
 
         <div class="resolution-box">
           <h3>List properties</h3>
           <p>
-            A <code>List&lt;T&gt;</code> property reads <strong>one</strong> environment variable. The value is split on commas; each segment is parsed as <code>T</code>.
+            A <code>List&lt;T&gt;</code> property reads <strong>one</strong> comma-separated value from YAML or the environment. Each segment is parsed as <code>T</code>.
             Use <code>List&lt;T&gt;?</code> when the whole list may be unset, and <code>List&lt;T?&gt;</code> when individual comma-separated slots may be blank.
-            An empty environment variable is still set: it is parsed rather than falling through to <code>@EnviedDefault</code> or <code>null</code>.
+            An empty environment variable, and a quoted empty YAML string, are still present: they are parsed rather than falling through to <code>@EnviedDefault</code> or <code>null</code>.
           </p>
           <pre class="code-block"><code><span class="tok-annotation">@Envied</span>
 <span class="tok-keyword">class</span> <span class="tok-type">AppConfig</span>(
@@ -301,8 +302,8 @@ labelsWithGaps=prod,,staging</code></pre>
         </div>
 
         <div class="resolution-box">
-          <h3>Custom environment variable names</h3>
-          <p>By default, property names are used as environment variable names. Use <code>@EnviedName</code> to map a property to a different variable:</p>
+          <h3>Custom names</h3>
+          <p>By default, the property name is used in YAML and in the environment. Use <code>@EnviedName</code> to choose a different name for both:</p>
           <pre class="code-block"><code><span class="tok-annotation">@Envied</span>
 <span class="tok-keyword">class</span> <span class="tok-type">DatabaseConfig</span>(
     <span class="tok-annotation">@EnviedName</span>(<span class="tok-string">"DATABASE_URL"</span>)
@@ -319,13 +320,15 @@ DATABASE_POOL_SIZE=20</code></pre>
           <h3>Resolution order</h3>
           <p>For each property, Envy resolves values in this order:</p>
           <ol>
-            <li><strong>Environment variable</strong> — <code>System.getenv(propertyName)</code> when set, or the name from <code>@EnviedName</code> when present</li>
-            <li><strong>@EnviedDefault</strong> — compile-time default when the variable is unset</li>
-            <li><strong>null</strong> — for nullable properties with no env var and no default</li>
+            <li><strong>Environment variable</strong> — when set, using the property name or the name from <code>@EnviedName</code></li>
+            <li><strong>YAML</strong> — the same name in the classpath file passed to <code>Envy.load&lt;T&gt;(file)</code>. When <code>file</code> is omitted, Envy reads <code>application.yaml</code>, then <code>application.yml</code>. Those default files are optional. A named file that is missing throws <code>EnvyLoaderException</code>.</li>
+            <li><strong>@EnviedDefault</strong> — fallback when the name is unset in the environment and the file</li>
+            <li><strong>null</strong> — for nullable properties with no other value</li>
           </ol>
           <p class="note">
-            Non-null properties without an environment variable or <code>@EnviedDefault</code> throw
-            <code>EnvyLoaderException</code> at runtime. Invalid values (e.g. a non-numeric string for <code>Int</code>, or a string that is not a valid enum constant name) also throw.
+            Non-null properties without an environment variable, a YAML value, or <code>@EnviedDefault</code> throw
+            <code>EnvyLoaderException</code> at runtime. Invalid values (for example a non-numeric string for <code>Int</code>, or a string that is not a valid enum constant name) also throw.
+            The YAML file is one flat mapping of scalar text. Nested values, collections, and multiline scalars are rejected.
           </p>
         </div>
       </div>
@@ -336,22 +339,23 @@ DATABASE_POOL_SIZE=20</code></pre>
         <h2 id="internals-heading">How Envy works: KSP loaders and ServiceLoader</h2>
         <div class="internals-grid">
           <article>
-            <h3>Compile time — KSP generates loaders</h3>
+            <h3>KSP generates the typed reads</h3>
             <p>
-              KSP scans classes annotated with <code>@Envied</code> and generates an <code>EnvyLoader</code> implementation per class.
-              The loader reads environment variables and constructs your configuration object. Entries are added to
-              <code>META-INF/services/io.github.allopensource.envy.EnvyLoader</code>.
+              KSP scans classes annotated with <code>@Envied</code> and generates an <code>EnvyLoader</code> per class.
+              That generation is only so loading does not use reflection to decide a property's type.
+              Entries are added to <code>META-INF/services/io.github.allopensource.envy.EnvyLoader</code>.
+              At runtime the loader reads the environment, then the classpath YAML file, then <code>@EnviedDefault</code>.
             </p>
             <pre class="code-block code-block-sm"><code><span class="tok-comment">// Generated by envy-ksp</span>
 <span class="tok-keyword">class</span> <span class="tok-type">EnvyLoaderForAppConfig</span> : EnvyLoader&lt;<span class="tok-type">AppConfig</span>&gt; {
     <span class="tok-keyword">override val</span> type = AppConfig::<span class="tok-keyword">class</span>
 
-    <span class="tok-keyword">override fun</span> load(): <span class="tok-type">AppConfig</span> {
+    <span class="tok-keyword">override fun</span> load(file: <span class="tok-type">String</span>?): <span class="tok-type">AppConfig</span> {
         <span class="tok-keyword">return</span> AppConfig(
-            databaseUrl = System.getenv(<span class="tok-string">"databaseUrl"</span>)!!,
-            port = System.getenv(<span class="tok-string">"port"</span>)!!.toInt(),
-            debug = <span class="tok-literal">false</span>,
-            apiKey = <span class="tok-literal">null</span>,
+            databaseUrl = EnvyValues.read(<span class="tok-string">"databaseUrl"</span>, file)!!,
+            port = EnvyValues.read(<span class="tok-string">"port"</span>, file)!!.trim().toInt(),
+            debug = EnvyValues.read(<span class="tok-string">"debug"</span>, file)?.trim()?.toBooleanStrict() ?: <span class="tok-literal">false</span>,
+            apiKey = EnvyValues.read(<span class="tok-string">"apiKey"</span>, file),
         )
     }
 }</code></pre>
@@ -364,7 +368,7 @@ DATABASE_POOL_SIZE=20</code></pre>
               The result is cached so repeated loads are free.
             </p>
             <p>
-              The runtime (<code>envy</code>) and compile-time (<code>envy-ksp</code>) components are deliberately separated —
+              The runtime library (<code>envy</code>) and the KSP processor (<code>envy-ksp</code>) are deliberately separated —
               your application only needs the processor at build time.
             </p>
             <ul class="module-list">
@@ -398,7 +402,7 @@ DATABASE_POOL_SIZE=20</code></pre>
     <section class="cta section" aria-labelledby="cta-heading">
       <div class="container cta-box">
         <h2 id="cta-heading">Try Envy in your Kotlin project</h2>
-        <p>Star the repo, open an issue, or share how you're using type-safe environment configuration.</p>
+        <p>Star the repo, open an issue, or share how you're using type-safe configuration.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://github.com/allopensource/envy" rel="noopener noreferrer">GitHub Repository</a>
           <a class="btn btn-secondary" href="https://github.com/allopensource/envy/issues" rel="noopener noreferrer">Report an Issue</a>
@@ -412,7 +416,7 @@ DATABASE_POOL_SIZE=20</code></pre>
     <div class="container footer-grid">
       <div>
         <p class="footer-brand">Envy</p>
-        <p class="footer-tagline">Type-safe, reflection-free environment configuration for Kotlin.</p>
+        <p class="footer-tagline">Type-safe, reflection-free configuration for Kotlin. YAML, environment variables, and defaults.</p>
       </div>
       <div>
         <p class="footer-heading">Links</p>
@@ -427,7 +431,7 @@ DATABASE_POOL_SIZE=20</code></pre>
       </div>
       <div>
         <p class="footer-heading">Keywords</p>
-        <p class="footer-keywords">Kotlin environment variables · KSP · type-safe config · reflection-free · JVM configuration · compile-time code generation</p>
+        <p class="footer-keywords">Kotlin configuration · YAML · environment variables · defaults · KSP · type-safe config · reflection-free</p>
       </div>
     </div>
     <div class="container footer-bottom">

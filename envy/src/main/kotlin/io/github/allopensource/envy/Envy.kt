@@ -5,8 +5,10 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KClass
 
 /**
- * This class loads to the runtime all the Loaders generated at the compile time. The load() method is then called to return the appropriate loader. The load()
- * can be called as many times as needed as it returns the same object.
+ * Loads the configuration classes generated at compile time.
+ *
+ * [load] reads classpath `application.yaml`, then `application.yml`, when [file] is null.
+ * A non-null [file] names a different classpath YAML resource. The same type and file return the same instance.
  */
 
 object Envy {
@@ -15,19 +17,22 @@ object Envy {
         .load(EnvyLoader::class.java)
         .associateBy { it.type }
 
-    private val configCache = ConcurrentHashMap<KClass<*>, Any>()
+    private val configCache = ConcurrentHashMap<LoadedConfig, Any>()
 
     @PublishedApi
-    internal fun <T : Any> load(type: KClass<T>): T {
+    internal fun <T : Any> load(type: KClass<T>, file: String? = null): T {
         val loader = loaders[type]
             ?: throw EnvyLoaderException("No loader found for $type")
+        val resource = file?.trim()?.removePrefix("/")?.takeIf { it.isNotEmpty() }
 
         @Suppress("UNCHECKED_CAST")
-        return configCache.computeIfAbsent(type){
-            loader.load()
+        return configCache.computeIfAbsent(LoadedConfig(type, resource)) {
+            loader.load(resource)
         } as T
     }
 
-    inline fun <reified T : Any> load(): T =
-        load(T::class)
+    inline fun <reified T : Any> load(file: String? = null): T =
+        load(T::class, file)
 }
+
+private data class LoadedConfig(val type: KClass<*>, val file: String?)

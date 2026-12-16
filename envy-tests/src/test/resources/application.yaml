@@ -1,0 +1,8 @@
+# classpath configuration used when the environment variable is unset
+yamlOnlyString: from-yaml
+yamlOverriddenByEnv: from-yaml
+yamlBeatsDefault: from-yaml
+yamlInt: 8080 # comment
+yamlQuoted: "hello: # world"
+yamlEmpty: ""
+yamlNullKey:

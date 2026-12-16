@@ -6,12 +6,10 @@ plugins {
     alias(libs.plugins.vanniktech)
 }
 
-
-
 mavenPublishing {
     publishToMavenCentral()
     signAllPublications()
-    coordinates("io.github.allopensource", "envy", "0.3.4")
+    coordinates("io.github.allopensource", "envy", "0.4.0")
 
     pom {
         name.set("envy-ksp")
