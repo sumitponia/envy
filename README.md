@@ -1,13 +1,25 @@
 <p align="center">
   <img src="assets/logo.png" alt="envy logo" width="512" />
 </p>
-<h1 align="center">Type-safe, reflection-free environment configuration for Kotlin, powered by KSP.</h1>
+<h1 align="center">Type-safe, reflection-free configuration for Kotlin, powered by KSP.</h1>
 
 **Website:** [sumitponia.github.io/envy](https://sumitponia.github.io/envy)
 
 ### Usage: Super simple and easy to use.
 
-Assuming the following environment variables.
+Each property is read from an environment variable, then from classpath YAML, then from `@EnviedDefault`. The same name is used in every source.
+
+`application.yaml` on the classpath:
+
+```yaml
+port: 8080
+tags: web,api,worker
+featureFlags: "true, false"
+logLevels: DEBUG,INFO,ERROR
+```
+
+The same names can also come from the environment:
+
 ```bash
 export tags="web,api,worker"
 export featureFlags="true, false"
@@ -17,7 +29,7 @@ export nullableFlags="true,,false"
 export LOG_LEVEL_SLOTS="INFO,,ERROR"
 ```
 
-1. Declare a configuration class with the environment variables and annotate it with envy annotations.
+1. Declare a configuration class and annotate it with envy annotations.
 ```kotlin
 @Envied
 class AppConfig(
@@ -82,8 +94,8 @@ plugins {
 }
 
 dependencies {
-    implementation("io.github.allopensource:envy:0.3.4") // runtime component
-    ksp("io.github.allopensource:envy-ksp:0.3.4")        // compiletime component
+    implementation("io.github.allopensource:envy:0.4.0") // runtime component
+    ksp("io.github.allopensource:envy-ksp:0.4.0")        // compiletime component
 }
 ```
 
@@ -91,10 +103,11 @@ dependencies {
 
 - Compile-time code generation via KSP — no reflection at runtime
 - Supports Kotlin primitives, enums, nullable types, and comma-separated `List<T>` properties for every scalar and enum type (including `List<T?>` for nullable elements — see [Supported types](#supported-types))
+- Reads each property from an environment variable, then classpath YAML, then `@EnviedDefault`
 - Supports default values with `@EnviedDefault`
-- Custom environment variable names with `@EnviedName`
-- Classpath `application.yaml` (or `application.yml`), or another YAML resource chosen at runtime with `Envy.load<T>(file)`, overridden by environment variables
-- Singleton caching — repeated `load()` calls return the same instance
+- Custom names with `@EnviedName`, used both as the environment variable and as the YAML key
+- Classpath `application.yaml` (or `application.yml`), or another YAML resource chosen at runtime with `Envy.load<T>(file)`
+- Singleton caching — repeated `load()` calls for the same type and file return the same instance
 
 ## Resolution order
 
@@ -105,9 +118,9 @@ For each property, envy resolves the value in this order:
 3. **`@EnviedDefault`** — compile-time default when the name is unset in both the environment and the file
 4. **`null`** — for nullable properties with no other value
 
-The YAML file is one flat mapping. Values are read as literal text, including numbers and booleans, then parsed the same way as environment variables. An empty plain value, `null`, and `~` count as unset. Quoted strings, including `""`, are present. Nested values, collections, and multiline scalars are rejected with `EnvyLoaderException`.
+The YAML file is one flat mapping. Values are read as literal text, including numbers and booleans, then parsed the same way as environment values. An empty plain value, `null`, and `~` count as unset. Quoted strings, including `""`, are present. Nested values, collections, and multiline scalars are rejected with `EnvyLoaderException`.
 
-⚠️ Non-null properties without an environment variable, an application YAML value, or `@EnviedDefault` cause `EnvyLoaderException` at runtime. Generated loaders do not use Kotlin constructor default values. If a property may or may not be present, declare it as nullable.
+⚠️ Non-null properties without an environment variable, a YAML value, or `@EnviedDefault` cause `EnvyLoaderException` at runtime. Generated loaders do not use Kotlin constructor default values. If a property may or may not be present, declare it as nullable.
 
 ## Supported types
 
@@ -130,7 +143,7 @@ Scalar `String`, `Char`, and enum values are **not** trimmed. Other scalars are 
 
 ### List types
 
-A property of type `List<T>` is read from **one** environment variable. The value is split on commas; each segment is then parsed according to `T`.
+A property of type `List<T>` is **one** comma-separated value, whether it comes from the environment, from YAML, or from `@EnviedDefault`. The value is split on commas; each segment is then parsed according to `T`.
 
 | `T` | Parsing |
 |-----|---------|
@@ -145,11 +158,11 @@ Use `List<T>?` when the whole list may be absent (same [resolution order](#resol
 
 How values are trimmed, and how list segments map to elements (including blank slots), is documented in [Trim rules](docs/TRIMLOGIC.md) and [List mapping](docs/LISTMAPPING.md).
 
-Environment variable names match property names by default. Use `@EnviedName` to map a property to a different environment variable name (for example, `DATABASE_URL` instead of `url`).
+Names match property names by default, in both the environment and the YAML file. Use `@EnviedName` to choose a different name (for example, `DATABASE_URL` instead of `url`).
 
 ## Enum properties
 
-Enum properties are resolved with `Enum.valueOf()`. The environment variable value must match an enum **constant name** exactly (case-sensitive), for example `INFO` for `LogLevel.INFO`.
+Enum properties are resolved with `Enum.valueOf()`. The value, from the environment or from YAML, must match an enum **constant name** exactly (case-sensitive), for example `INFO` for `LogLevel.INFO`.
 
 ```kotlin
 enum class LogLevel {
@@ -174,7 +187,7 @@ val config = Envy.load<AppConfig>()
 // logLevel = LogLevel.INFO   (from LOG_LEVEL)
 ```
 
-Nullable enum properties resolve to `null` when the environment variable is unset and no `@EnviedDefault` is provided:
+Nullable enum properties resolve to `null` when the name is unset in the environment and in YAML, and no `@EnviedDefault` is provided:
 
 ```kotlin
 @Envied
@@ -183,9 +196,9 @@ class AppConfig(
 )
 ```
 
-With `@EnviedDefault`, the default constant name is passed to `valueOf()` when the variable is unset.
+With `@EnviedDefault`, the default constant name is passed to `valueOf()` when the name is unset in both sources.
 
-For several enum values in one variable, use `List<YourEnum>` with the same comma-separated constant names (each segment is trimmed before `valueOf()`):
+For several enum values in one property, use `List<YourEnum>` with the same comma-separated constant names (each segment is trimmed before `valueOf()`):
 
 ```kotlin
 enum class Role { ADMIN, USER }
@@ -199,7 +212,7 @@ class AppConfig(
 
 ## List properties
 
-Declare a `List<T>` property when one environment variable holds several values. Supported element types are listed under [List types](#list-types).
+Declare a `List<T>` property when one configured value holds several items. Supported element types are listed under [List types](#list-types).
 
 ```kotlin
 @Envied
@@ -226,20 +239,20 @@ export labelsWithGaps="prod,, staging"
 
 ```kotlin
 val config = Envy.load<AppConfig>()
-// hosts           = ["STRING_ONE", "STRING_TWO"]   (from env)
-// ports           = [8080, 8443]                   (from @EnviedDefault; env unset)
-// tags            = ["STRING_ONE", "STRING_TWO"]   (from @EnviedDefault; env unset)
-// optionalTags    = [""]                           (empty env var is still "set")
+// hosts           = ["STRING_ONE", "STRING_TWO"]   (from the environment or YAML)
+// ports           = [8080, 8443]                   (from @EnviedDefault; name unset)
+// tags            = ["STRING_ONE", "STRING_TWO"]   (from @EnviedDefault; name unset)
+// optionalTags    = [""]                           (an empty value is still present)
 // labelsWithGaps  = ["prod", null, " staging"]     (List<String?>; middle slot empty)
 ```
 
-`@EnviedDefault` uses the same comma-separated form as the environment variable. Segments follow the same trim and conversion rules as when reading from the environment (see [Trim rules](docs/TRIMLOGIC.md)).
+`@EnviedDefault` uses the same comma-separated form. Segments follow the same trim and conversion rules as values from the environment and from YAML (see [Trim rules](docs/TRIMLOGIC.md)).
 
-An **empty** environment variable is still set, so it is parsed rather than falling through to `@EnviedDefault` or `null`.
+An **empty** environment variable, and a quoted empty YAML string (`""`), are still present, so they are parsed rather than falling through to `@EnviedDefault` or `null`. A plain empty YAML value, `null`, and `~` count as unset.
 
 ### `List<String>` examples
 
-| Environment value | `List<String>` result |
+| Value | `List<String>` result |
 |-------------------|------------------------|
 | `STRING_ONE,STRING_TWO` | `["STRING_ONE", "STRING_TWO"]` |
 | `STRING_ONE, STRING_TWO` | `["STRING_ONE", " STRING_TWO"]` (segments are not trimmed) |
@@ -272,7 +285,7 @@ With `List<T?>`, blank slots in the comma-separated value can become `null`. The
 | `String?`, `Char?` | Empty (`""`) only. Whitespace-only segments stay as-is (`" "` is a valid string or char). |
 | Other nullable types (`Int?`, `Boolean?`, enums, …) | Empty **or** whitespace-only (after considering list trim rules). |
 
-| Environment value | `List<String?>` | `List<Int?>` |
+| Value | `List<String?>` | `List<Int?>` |
 |-------------------|-----------------|--------------|
 | *(empty string)* | `[null]` | `[null]` |
 | `,` | `[null, null]` | `[null, null]` |
@@ -281,9 +294,9 @@ With `List<T?>`, blank slots in the comma-separated value can become `null`. The
 
 Full tables and edge cases are in [List mapping](docs/LISTMAPPING.md).
 
-## Custom environment variable names
+## Custom names
 
-When your deployment environment uses conventional names like `DATABASE_URL` or `API_KEY`, annotate properties with `@EnviedName` instead of renaming Kotlin properties:
+When the configured name differs from the Kotlin property, annotate it with `@EnviedName`. That name is used for the environment variable and for the YAML key:
 
 ```kotlin
 @Envied
@@ -302,6 +315,11 @@ export DATABASE_URL="postgres://localhost/mydb"
 export DATABASE_POOL_SIZE=20
 ```
 
+```yaml
+DATABASE_URL: postgres://localhost/mydb
+DATABASE_POOL_SIZE: 20
+```
+
 ```kotlin
 val config = Envy.load<DatabaseConfig>()
 // url = "postgres://localhost/mydb"     (from DATABASE_URL)
@@ -312,7 +330,7 @@ val config = Envy.load<DatabaseConfig>()
 
 The class must have a primary constructor whose parameters are declared as `val` or `var` properties.
 
-Use `@EnviedDefault` on a property to supply a fallback when the corresponding environment variable is not set. The `defaultValue` is always a string and is parsed to the property type at compile time (for example `"5432"` for an `Int`, `"false"` for a `Boolean`, `"INFO"` for a `LogLevel` enum, `"8080,8443"` for a `List<Int>`, or `"STRING_ONE,,STRING_TWO"` for a `List<String?>`).
+Use `@EnviedDefault` on a property to supply a fallback when that name is unset in the environment and in YAML. The `defaultValue` is always a string and is parsed to the property type at compile time (for example `"5432"` for an `Int`, `"false"` for a `Boolean`, `"INFO"` for a `LogLevel` enum, `"8080,8443"` for a `List<Int>`, or `"STRING_ONE,,STRING_TWO"` for a `List<String?>`).
 
 ### 3. Load at runtime
 
@@ -329,11 +347,11 @@ println(config.databaseUrl)
 ## How it works
 
 1. **Compile time** — [KSP](https://kotlinlang.org/docs/ksp-overview.html) scans classes annotated with `@Envied` and generates an `EnvyLoader` implementation per class. The loader is a source code file (not class file) generated in `build/generated/ksp`, the corresponding class files are generated under `build/classes`. 
-The loader contains the code which reads the environment variables and returns the instance of the annotated class. An entry for the loader is added to the  `META-INF/services/io.github.allopensource.envy.EnvyLoader` file.
+The loader reads each property from the environment, then from YAML, then from `@EnviedDefault`, and returns the instance of the annotated class. An entry for the loader is added to the `META-INF/services/io.github.allopensource.envy.EnvyLoader` file.
 2. **Runtime** — `Envy` discovers loaders via [ServiceLoader](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ServiceLoader.html) on startup. When `Envy.load..` is called, the relevant loader is identified by the config type and used to construct the instance.
 The instance is cached so that .load() can be called multiple times in the application.
 
-Classes without a generated loader, missing required values, or invalid env values cause `EnvyConfigurationException` when you call `Envy.load()`.
+Classes without a generated loader, missing required values, or invalid values cause `EnvyConfigurationException` when you call `Envy.load()`.
 
 ## Project structure
 

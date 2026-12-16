@@ -4,11 +4,9 @@ ksp = "2.3.11"
 junit = "5.13.4"
 ktlint = "14.2.0"
 vanniktech = "0.37.0"
-snakeyaml-engine = "3.2"
 
 [libraries]
 junit = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
-snakeyaml-engine = { module = "org.snakeyaml:snakeyaml-engine", version.ref = "snakeyaml-engine" }
 
 [plugins]
 kotlin = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

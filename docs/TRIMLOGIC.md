@@ -2,7 +2,7 @@
 
 ## Scalar `String`
 
-- **Not trimmed.** The environment value is used as set.
+- **Not trimmed.** The value from YAML or the environment is used as set.
 - Leading and trailing spaces stay part of the value (tokens, passwords, formatted text).
 
 ## Other scalars (`Int`, `Long`, `Boolean`, `Double`, `Float`, `Short`, `Byte`)
@@ -27,11 +27,11 @@
 - **Char items** are not trimmed; each item must be a single character.
 - **Other item types** are trimmed before parsing. Spaces beside commas are separator padding, including list enums.
 - For those types, a whitespace-only item becomes empty before parsing (`" ,b"` → `["", "b"]`).
-- An **empty variable is still set**: it parses to a one-item list, and does not fall through to the default or to a null list.
+- An **empty value that is present** is still set: it parses to a one-item list, and does not fall through to the default or to a null list. That includes an empty environment variable and a quoted empty YAML string. A plain empty YAML value, `null`, and `~` count as unset.
 
 ## Blank items in a string list
 
-A **blank item** is either empty (`""`) or whitespace only (`" "`). String items are not trimmed, so these two cases stay different. The same rules apply to the environment value and to `@EnviedDefault`.
+A **blank item** is either empty (`""`) or whitespace only (`" "`). String items are not trimmed, so these two cases stay different. The same rules apply to YAML, the environment, and `@EnviedDefault`.
 
 ### `List<String>`
 
