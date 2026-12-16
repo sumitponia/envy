@@ -7,50 +7,31 @@
 
 ### Usage: Super simple and easy to use.
 
-Each property is read from an environment variable, then from classpath YAML, then from `@EnviedDefault`. The same name is used in every source.
-
-`application.yaml` on the classpath:
-
-```yaml
-port: 8080
-tags: web,api,worker
-featureFlags: "true, false"
-logLevels: DEBUG,INFO,ERROR
-```
-
-The same names can also come from the environment:
-
+Assuming following env variables
 ```bash
-export tags="web,api,worker"
-export featureFlags="true, false"
-export logLevels="DEBUG,INFO,ERROR"
+export port=8080
+export databaseUrl="jdbc:h2:mem:testdb"
 export labelsWithGaps="prod,,staging"
 export nullableFlags="true,,false"
 export LOG_LEVEL_SLOTS="INFO,,ERROR"
 ```
-
-1. Declare a configuration class and annotate it with envy annotations.
+and an `application.yaml` on the classpath
+```yaml
+tags: web,api,worker
+featureFlags: true, false
+```
+a configuration class annotated with envy annotations like this
 ```kotlin
 @Envied
 class AppConfig(
-    @EnviedDefault("8080")
     val port: Int,
     val databaseUrl: String?,
-    @EnviedName("API_KEY")
-    val apiKey: String?,
-    @EnviedDefault("development")
-    val appEnv: String,
     @EnviedDefault("false")
     val debug: Boolean,
     val greetMessage: String?,
-    @EnviedDefault("alpha,beta")
     val tags: List<String>,
-    @EnviedDefault("true,false,true")
     val featureFlags: List<Boolean>,
-    @EnviedDefault("INFO,WARN")
-    val logLevels: List<LogLevel>,
     val optionalHosts: List<String>?,
-    @EnviedDefault("prod,,staging")
     val labelsWithGaps: List<String?>,
     val nullableFlags: List<Boolean?>?,
     @EnviedName("LOG_LEVEL_SLOTS")
@@ -65,25 +46,24 @@ enum class LogLevel {
     ERROR,
 }
 ```
-
-2. Load the configuration class with envy. Pass a classpath resource when this deployment should read a file other than `application.yaml` / `application.yml`.
+can simply be mapped as 
 ```kotlin
 val config = Envy.load<AppConfig>()
-val deployed = Envy.load<AppConfig>("prod.yaml")
+```
 
-// port: 8080
-// databaseUrl: null
-// apiKey: null
-// appEnv: "development"
-// debug: false
-// greetMessage: null
-// tags: ["web", "api", "worker"]
-// featureFlags: [true, false]
-// logLevels: ["DEBUG", "INFO", "ERROR"]
-// optionalHosts: null
-// labelsWithGaps: ["prod", null, "staging"]
-// nullableFlags: [true, null, false]
-// logLevelSlots: ["INFO", null, "ERROR"]
+to produce an object `config` with values populated as:
+```
+port: 8080
+databaseUrl: jdbc:h2:mem:testdb
+debug: false
+greetMessage: null
+tags: ["web", "api", "worker"]
+featureFlags: [true, false]
+logLevels: ["DEBUG", "INFO", "ERROR"]
+optionalHosts: null
+labelsWithGaps: ["prod", null, "staging"]
+nullableFlags: [true, null, false]
+logLevelSlots: ["INFO", null, "ERROR"]
 ```
 
 ### Dependencies
@@ -103,7 +83,7 @@ dependencies {
 
 - Compile-time code generation via KSP — no reflection at runtime
 - Supports Kotlin primitives, enums, nullable types, and comma-separated `List<T>` properties for every scalar and enum type (including `List<T?>` for nullable elements — see [Supported types](#supported-types))
-- Reads each property from an environment variable, then classpath YAML, then `@EnviedDefault`
+- Can read each property from multiple sources.
 - Supports default values with `@EnviedDefault`
 - Custom names with `@EnviedName`, used both as the environment variable and as the YAML key
 - Classpath `application.yaml` (or `application.yml`), or another YAML resource chosen at runtime with `Envy.load<T>(file)`
