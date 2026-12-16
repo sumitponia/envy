@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Envy — Type-Safe, Reflection-Free Configuration for Kotlin | KSP</title>
-  <meta name="description" content="Envy is a Kotlin library that loads YAML, environment variables, and defaults into type-safe configuration classes. Compile-time code generation with KSP — no reflection at runtime. Supports primitives, enums, comma-separated List&lt;T&gt;, and singleton caching.">
-  <meta name="keywords" content="Kotlin YAML configuration, Kotlin environment variables, type-safe configuration Kotlin, KSP Kotlin Symbol Processing, reflection-free configuration, Envy Kotlin library, JVM configuration, compile-time code generation, application.yaml, @Envied, ServiceLoader Kotlin">
+  <meta name="description" content="Envy is a Kotlin library that loads YAML, environment variables, and defaults into type-safe configuration classes. KSP generates the type conversions so loading does not use reflection. Supports primitives, enums, comma-separated List&lt;T&gt;, and singleton caching.">
+  <meta name="keywords" content="Kotlin YAML configuration, Kotlin environment variables, type-safe configuration Kotlin, KSP Kotlin Symbol Processing, reflection-free configuration, Envy Kotlin library, JVM configuration, application.yaml, @Envied, ServiceLoader Kotlin">
   <meta name="author" content="Sumit Ponia">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://allopensource.github.io/envy/">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://allopensource.github.io/envy/">
   <meta property="og:title" content="Envy — Type-Safe Configuration for Kotlin">
-  <meta property="og:description" content="Load YAML, environment variables, and defaults into Kotlin configuration classes with compile-time KSP code generation. Primitives, enums, and comma-separated lists—no reflection.">
+  <meta property="og:description" content="Load YAML, environment variables, and defaults into Kotlin configuration classes. KSP generates the type conversions so loading does not use reflection.">
   <meta property="og:image" content="https://allopensource.github.io/envy/assets/logo.png">
   <meta property="og:site_name" content="Envy">
 
@@ -37,7 +37,7 @@
     "name": "Envy",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Cross-platform",
-    "description": "Type-safe, reflection-free configuration library for Kotlin. Reads YAML, environment variables, and defaults, powered by KSP compile-time code generation.",
+    "description": "Type-safe, reflection-free configuration library for Kotlin. Reads YAML, environment variables, and defaults. KSP generates the type conversions so loading does not use reflection.",
     "url": "https://allopensource.github.io/envy/",
     "downloadUrl": "https://github.com/allopensource/envy",
     "softwareVersion": "0.4.0",
@@ -84,7 +84,7 @@
           <h1>Type-safe, reflection-free configuration for Kotlin</h1>
           <p class="hero-lead">
             <strong>Envy</strong> reads YAML, environment variables, and defaults into ordinary Kotlin classes —
-            with compile-time code generation and zero reflection at runtime.
+            KSP generates the type conversions, so runtime loading does not use reflection to decide the type.
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#quickstart">Get Started</a>
@@ -124,8 +124,8 @@
         </p>
         <div class="feature-grid">
           <article class="feature-card">
-            <h3>Compile-time KSP generation</h3>
-            <p>Kotlin Symbol Processing (KSP) generates loader classes at build time. No reflection, no magic — inspect generated code in <code>build/generated/ksp</code>.</p>
+            <h3>KSP generation</h3>
+            <p>KSP writes the conversion for each property type into the loader. Loading does not use reflection to decide the type. Inspect the generated code in <code>build/generated/ksp</code>.</p>
           </article>
           <article class="feature-card">
             <h3>Type-safe primitives, enums, and lists</h3>
@@ -169,7 +169,7 @@
             <span class="step-number">1</span>
             <div>
               <h3>Add dependencies</h3>
-              <p>Enable KSP and add the runtime library plus the compile-time processor.</p>
+              <p>Enable KSP and add the runtime library plus the KSP processor.</p>
               <pre class="code-block"><code><span class="tok-comment">// build.gradle.kts</span>
 plugins {
     id(<span class="tok-string">"com.google.devtools.ksp"</span>) version <span class="tok-string">"2.3.11"</span>
@@ -322,7 +322,7 @@ DATABASE_POOL_SIZE=20</code></pre>
           <ol>
             <li><strong>Environment variable</strong> — when set, using the property name or the name from <code>@EnviedName</code></li>
             <li><strong>YAML</strong> — the same name in the classpath file passed to <code>Envy.load&lt;T&gt;(file)</code>. When <code>file</code> is omitted, Envy reads <code>application.yaml</code>, then <code>application.yml</code>. Those default files are optional. A named file that is missing throws <code>EnvyLoaderException</code>.</li>
-            <li><strong>@EnviedDefault</strong> — compile-time default when the name is unset in the environment and the file</li>
+            <li><strong>@EnviedDefault</strong> — fallback when the name is unset in the environment and the file</li>
             <li><strong>null</strong> — for nullable properties with no other value</li>
           </ol>
           <p class="note">
@@ -339,11 +339,12 @@ DATABASE_POOL_SIZE=20</code></pre>
         <h2 id="internals-heading">How Envy works: KSP loaders and ServiceLoader</h2>
         <div class="internals-grid">
           <article>
-            <h3>Compile time — KSP generates loaders</h3>
+            <h3>KSP generates the typed reads</h3>
             <p>
-              KSP scans classes annotated with <code>@Envied</code> and generates an <code>EnvyLoader</code> implementation per class.
-              The loader reads each property from the environment, then from YAML, then from <code>@EnviedDefault</code>, and constructs your configuration object. Entries are added to
-              <code>META-INF/services/io.github.allopensource.envy.EnvyLoader</code>.
+              KSP scans classes annotated with <code>@Envied</code> and generates an <code>EnvyLoader</code> per class.
+              That generation is only so loading does not use reflection to decide a property's type.
+              Entries are added to <code>META-INF/services/io.github.allopensource.envy.EnvyLoader</code>.
+              At runtime the loader reads the environment, then the classpath YAML file, then <code>@EnviedDefault</code>.
             </p>
             <pre class="code-block code-block-sm"><code><span class="tok-comment">// Generated by envy-ksp</span>
 <span class="tok-keyword">class</span> <span class="tok-type">EnvyLoaderForAppConfig</span> : EnvyLoader&lt;<span class="tok-type">AppConfig</span>&gt; {
@@ -367,7 +368,7 @@ DATABASE_POOL_SIZE=20</code></pre>
               The result is cached so repeated loads are free.
             </p>
             <p>
-              The runtime (<code>envy</code>) and compile-time (<code>envy-ksp</code>) components are deliberately separated —
+              The runtime library (<code>envy</code>) and the KSP processor (<code>envy-ksp</code>) are deliberately separated —
               your application only needs the processor at build time.
             </p>
             <ul class="module-list">

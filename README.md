@@ -75,13 +75,13 @@ plugins {
 
 dependencies {
     implementation("io.github.allopensource:envy:0.4.0") // runtime component
-    ksp("io.github.allopensource:envy-ksp:0.4.0")        // compiletime component
+    ksp("io.github.allopensource:envy-ksp:0.4.0")        // KSP processor
 }
 ```
 
 ## Features
 
-- Compile-time code generation via KSP — no reflection at runtime
+- KSP generates each property's type conversion, so loading does not use reflection to decide the type
 - Supports Kotlin primitives, enums, nullable types, and comma-separated `List<T>` properties for every scalar and enum type (including `List<T?>` for nullable elements — see [Supported types](#supported-types))
 - Can read each property from multiple sources.
 - Supports default values with `@EnviedDefault`
@@ -95,7 +95,7 @@ For each property, envy resolves the value in this order:
 
 1. **Environment variable** — when set (property name, or the name from `@EnviedName`)
 2. **Application YAML** — the same name in the classpath file passed to `Envy.load<T>(file)`. When `file` is omitted, envy reads `application.yaml`, then `application.yml`. Those default files are optional. A file named by the caller must exist, or `Envy.load` throws `EnvyLoaderException`
-3. **`@EnviedDefault`** — compile-time default when the name is unset in both the environment and the file
+3. **`@EnviedDefault`** — fallback when the name is unset in both the environment and the file
 4. **`null`** — for nullable properties with no other value
 
 The YAML file is one flat mapping. Values are read as literal text, including numbers and booleans, then parsed the same way as environment values. An empty plain value, `null`, and `~` count as unset. Quoted strings, including `""`, are present. Nested values, collections, and multiline scalars are rejected with `EnvyLoaderException`.
@@ -310,7 +310,7 @@ val config = Envy.load<DatabaseConfig>()
 
 The class must have a primary constructor whose parameters are declared as `val` or `var` properties.
 
-Use `@EnviedDefault` on a property to supply a fallback when that name is unset in the environment and in YAML. The `defaultValue` is always a string and is parsed to the property type at compile time (for example `"5432"` for an `Int`, `"false"` for a `Boolean`, `"INFO"` for a `LogLevel` enum, `"8080,8443"` for a `List<Int>`, or `"STRING_ONE,,STRING_TWO"` for a `List<String?>`).
+Use `@EnviedDefault` on a property to supply a fallback when that name is unset in the environment and in YAML. The `defaultValue` is always a string. KSP writes the conversion to the property type into the generated loader, instead of reflecting on the type at runtime (for example `"5432"` for an `Int`, `"false"` for a `Boolean`, `"INFO"` for a `LogLevel` enum, `"8080,8443"` for a `List<Int>`, or `"STRING_ONE,,STRING_TWO"` for a `List<String?>`).
 
 ### 3. Load at runtime
 
@@ -326,10 +326,8 @@ println(config.databaseUrl)
 
 ## How it works
 
-1. **Compile time** — [KSP](https://kotlinlang.org/docs/ksp-overview.html) scans classes annotated with `@Envied` and generates an `EnvyLoader` implementation per class. The loader is a source code file (not class file) generated in `build/generated/ksp`, the corresponding class files are generated under `build/classes`. 
-The loader reads each property from the environment, then from YAML, then from `@EnviedDefault`, and returns the instance of the annotated class. An entry for the loader is added to the `META-INF/services/io.github.allopensource.envy.EnvyLoader` file.
-2. **Runtime** — `Envy` discovers loaders via [ServiceLoader](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ServiceLoader.html) on startup. When `Envy.load..` is called, the relevant loader is identified by the config type and used to construct the instance.
-The instance is cached so that .load() can be called multiple times in the application.
+1. **Compile time** — [KSP](https://kotlinlang.org/docs/ksp-overview.html) scans classes annotated with `@Envied` and generates an `EnvyLoader` per class. Generation is only how Envy avoids reflection: the loader already contains the conversion for each property type. The source is written to `build/generated/ksp`, and an entry is added to `META-INF/services/io.github.allopensource.envy.EnvyLoader`.
+2. **Runtime** — `Envy.load` reads each property from the environment, then from the classpath YAML file, then from `@EnviedDefault`. `Envy` finds the loader with [ServiceLoader](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ServiceLoader.html). The instance is cached, so later `load()` calls for the same type and file return it again.
 
 Classes without a generated loader, missing required values, or invalid values cause `EnvyConfigurationException` when you call `Envy.load()`.
 
