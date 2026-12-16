@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.vanniktech)
 }
 
+dependencies {
+    implementation(libs.snakeyaml.engine)
+}
+
 
 
 mavenPublishing {

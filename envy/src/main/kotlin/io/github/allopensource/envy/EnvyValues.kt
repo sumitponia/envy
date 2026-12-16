@@ -3,10 +3,12 @@ package io.github.allopensource.envy
 /**
  * Raw configuration values used by generated loaders.
  *
- * Generated code calls [read] for every property. The current implementation
- * reads the process environment. Further sources can be added inside [read]
- * without changing those call sites.
+ * Generated code calls [read] for every property. An environment variable is
+ * used when it is set. Otherwise [read] returns the same name from [file].
+ * A null [file] reads classpath `application.yaml`, then `application.yml`.
+ * Those default resources are optional. Any other [file] must be present.
  */
 object EnvyValues {
-    fun read(name: String): String? = System.getenv(name)
+    fun read(name: String, file: String? = null): String? =
+        System.getenv(name) ?: classpathYamlValues(file)[name]
 }

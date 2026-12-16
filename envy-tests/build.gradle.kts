@@ -42,6 +42,8 @@ dependencies {
         environment("CUSTOM_STRING", "Custom string.")
         environment("CUSTOM_INT", 100)
         environment("stringOneEnum", "STRING_ONE")
+        environment("yamlOverriddenByEnv", "from-env")
+        environment("namedYamlOverriddenByEnv", "from-env")
         environment("stringTwoEnum", "STRING_TWO")
         environment("STRING_ENUM", "STRING")
         environment("listOfStrings", "STRING_ONE,STRING_TWO")

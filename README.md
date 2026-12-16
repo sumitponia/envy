@@ -54,9 +54,10 @@ enum class LogLevel {
 }
 ```
 
-2. Load the configuration class with envy.
+2. Load the configuration class with envy. Pass a classpath resource when this deployment should read a file other than `application.yaml` / `application.yml`.
 ```kotlin
 val config = Envy.load<AppConfig>()
+val deployed = Envy.load<AppConfig>("prod.yaml")
 
 // port: 8080
 // databaseUrl: null
@@ -92,17 +93,21 @@ dependencies {
 - Supports Kotlin primitives, enums, nullable types, and comma-separated `List<T>` properties for every scalar and enum type (including `List<T?>` for nullable elements — see [Supported types](#supported-types))
 - Supports default values with `@EnviedDefault`
 - Custom environment variable names with `@EnviedName`
+- Classpath `application.yaml` (or `application.yml`), or another YAML resource chosen at runtime with `Envy.load<T>(file)`, overridden by environment variables
 - Singleton caching — repeated `load()` calls return the same instance
 
 ## Resolution order
 
 For each property, envy resolves the value in this order:
 
-1. **Environment variable** — `System.getenv(propertyName)` when set (or the name from `@EnviedName` when present)
-2. **`@EnviedDefault`** — compile-time default from the annotation when the variable is unset
-3. **`null`** — for nullable properties with no environment variable set and no default value
+1. **Environment variable** — when set (property name, or the name from `@EnviedName`)
+2. **Application YAML** — the same name in the classpath file passed to `Envy.load<T>(file)`. When `file` is omitted, envy reads `application.yaml`, then `application.yml`. Those default files are optional. A file named by the caller must exist, or `Envy.load` throws `EnvyLoaderException`
+3. **`@EnviedDefault`** — compile-time default when the name is unset in both the environment and the file
+4. **`null`** — for nullable properties with no other value
 
-⚠️ Non-null properties without an environment variable or `@EnviedDefault` cause `EnvyLoaderException` at runtime. Generated loaders do not use Kotlin constructor default values. If a property may or may not be present in environment variables, declare it as nullable.
+The YAML file is one flat mapping. Values are read as literal text, including numbers and booleans, then parsed the same way as environment variables. An empty plain value, `null`, and `~` count as unset. Quoted strings, including `""`, are present. Nested values, collections, and multiline scalars are rejected with `EnvyLoaderException`.
+
+⚠️ Non-null properties without an environment variable, an application YAML value, or `@EnviedDefault` cause `EnvyLoaderException` at runtime. Generated loaders do not use Kotlin constructor default values. If a property may or may not be present, declare it as nullable.
 
 ## Supported types
 

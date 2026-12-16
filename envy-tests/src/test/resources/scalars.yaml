@@ -1,0 +1,6 @@
+scenarioValue: 'single: quoted'
+scenarioDefaulted: from-file
+scenarioInt: 7
+scenarioFlag: true
+scenarioEnum: HIGH
+scenarioList: a,b

@@ -319,12 +319,13 @@ DATABASE_POOL_SIZE=20</code></pre>
           <h3>Resolution order</h3>
           <p>For each property, Envy resolves values in this order:</p>
           <ol>
-            <li><strong>Environment variable</strong> — <code>System.getenv(propertyName)</code> when set, or the name from <code>@EnviedName</code> when present</li>
-            <li><strong>@EnviedDefault</strong> — compile-time default when the variable is unset</li>
-            <li><strong>null</strong> — for nullable properties with no env var and no default</li>
+            <li><strong>Environment variable</strong> — when set, using the property name or the name from <code>@EnviedName</code></li>
+            <li><strong>Application YAML</strong> — the same name in the classpath file passed to <code>Envy.load&lt;T&gt;(file)</code>. When <code>file</code> is omitted, envy reads <code>application.yaml</code>, then <code>application.yml</code>. Those default files are optional. A named file that is missing throws <code>EnvyLoaderException</code>. Environment variables win when both are set.</li>
+            <li><strong>@EnviedDefault</strong> — compile-time default when the name is unset in the environment and the file</li>
+            <li><strong>null</strong> — for nullable properties with no other value</li>
           </ol>
           <p class="note">
-            Non-null properties without an environment variable or <code>@EnviedDefault</code> throw
+            Non-null properties without an environment variable, an application YAML value, or <code>@EnviedDefault</code> throw
             <code>EnvyLoaderException</code> at runtime. Invalid values (e.g. a non-numeric string for <code>Int</code>, or a string that is not a valid enum constant name) also throw.
           </p>
         </div>

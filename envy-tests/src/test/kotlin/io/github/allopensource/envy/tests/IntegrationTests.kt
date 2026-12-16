@@ -26,7 +26,7 @@ class IntegrationTests {
 
         ).listFiles()?.count()
         assertNotNull(generatedFiles, "Distinct envy files should be generated")
-        assertTrue(generatedFiles == 27, "Distinct envy file should be generated for each envy annotated class")
+        assertTrue(generatedFiles == 32, "Distinct envy file should be generated for each envy annotated class")
 
     }
 
@@ -161,13 +161,61 @@ class IntegrationTests {
     }
 
     @Test
+    fun `classpath application yaml supplies values that environment variables override`() {
+        assertTrue(EnvyValues.read("yamlOnlyString") == "from-yaml")
+        assertTrue(EnvyValues.read("yamlOverriddenByEnv") == "from-env")
+        assertTrue(EnvyValues.read("yamlQuoted") == "hello: # world")
+        assertTrue(EnvyValues.read("yamlEmpty") == "")
+        assertNull(EnvyValues.read("yamlNullKey"))
+        assertNull(EnvyValues.read("defaultWhenMissingFromYaml"))
+
+        val config = Envy.load<ConfigFromApplicationYaml>()
+        assertTrue(config.yamlOnlyString == "from-yaml")
+        assertTrue(config.yamlOverriddenByEnv == "from-env")
+        assertTrue(config.yamlBeatsDefault == "from-yaml")
+        assertTrue(config.defaultWhenMissingFromYaml == "from-default")
+        assertTrue(config.yamlNullKey == "from-default")
+        assertNull(config.yamlNullableMissing)
+        assertTrue(config.yamlInt == 8080)
+        assertTrue(config.yamlQuoted == "hello: # world")
+        assertTrue(config.yamlEmpty == "")
+    }
+
+    @Test
+    fun `load selects the classpath yaml resource at runtime`() {
+        val buildDir = File(System.getProperty("buildDir"))
+        val generated = buildDir.resolve(
+            "generated/ksp/main/kotlin/io/github/allopensource/envy/EnvyLoaderForConfigFromNamedYaml.kt"
+        )
+        val content = generated.readText()
+        assertTrue(content.contains("""EnvyValues.read("namedYamlString", file)"""))
+        assertFalse(content.contains("service.yaml"))
+
+        val named = Envy.load<ConfigFromNamedYaml>("service.yaml")
+        val namedAgain = Envy.load<ConfigFromNamedYaml>("service.yaml")
+        assertTrue(named == namedAgain)
+        assertTrue(named.namedYamlString == "from-service")
+        assertTrue(named.namedYamlOverriddenByEnv == "from-env")
+        assertTrue(named.namedYamlMissing == "from-default")
+        assertThrows<EnvyLoaderException> { Envy.load<ConfigFromNamedYaml>() }
+
+        val fromApplication = Envy.load<ConfigFromMissingNamedYaml>()
+        assertTrue(fromApplication.yamlOnlyString == "from-yaml")
+        val missingFile = assertThrows<EnvyLoaderException> {
+            Envy.load<ConfigFromMissingNamedYaml>("missing-config.yaml")
+        }
+        assertTrue(missingFile.message!!.contains("missing-config.yaml"))
+    }
+
+    @Test
     fun `generated loaders read stringOneEnum through EnvyValues`() {
         val buildDir = File(System.getProperty("buildDir"))
         val generated = buildDir.resolve(
             "generated/ksp/main/kotlin/io/github/allopensource/envy/EnvyLoaderForConfigWithEnums.kt"
         )
         val content = generated.readText()
-        assertTrue(content.contains("""EnvyValues.read("stringOneEnum")"""))
+        assertTrue(content.contains("override fun load(file: String?)"))
+        assertTrue(content.contains("""EnvyValues.read("stringOneEnum", file)"""))
         assertFalse(content.contains("System.getenv"))
         assertTrue(EnvyValues.read("stringOneEnum") == "STRING_ONE")
         assertNull(EnvyValues.read("envyValueThatIsNotSet"))
