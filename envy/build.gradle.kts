@@ -6,16 +6,10 @@ plugins {
     alias(libs.plugins.vanniktech)
 }
 
-dependencies {
-    implementation(libs.snakeyaml.engine)
-}
-
-
-
 mavenPublishing {
     publishToMavenCentral()
     signAllPublications()
-    coordinates("io.github.allopensource", "envy", "0.3.4")
+    coordinates("io.github.allopensource", "envy", "0.4.0")
 
     pom {
         name.set("envy-ksp")
