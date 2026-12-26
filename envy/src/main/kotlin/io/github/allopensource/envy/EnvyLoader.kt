@@ -8,5 +8,5 @@ import kotlin.reflect.KClass
 interface EnvyLoader<T : Any> {
     val type: KClass<T>
 
-    fun load(file: String? = null): T
+    fun load(): T
 }

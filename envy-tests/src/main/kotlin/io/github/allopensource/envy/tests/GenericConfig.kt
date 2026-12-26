@@ -264,7 +264,7 @@ class ConfigWithListOfChars(
 class ConfigWithListOfBooleans(
     val listOfBooleans: List<Boolean>,
     @EnviedDefault("true,false")
-    val listOBooleanWithDefaults: List<Boolean>,
+    val listOfBooleanWithDefaults: List<Boolean>,
     @EnviedDefault(" true , false ")
     val listOfBooleansWithPaddedDefaults: List<Boolean>,
     val listOfBooleansWithSpace: List<Boolean>,

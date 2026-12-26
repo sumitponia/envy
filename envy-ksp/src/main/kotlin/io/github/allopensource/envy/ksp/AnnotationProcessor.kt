@@ -19,12 +19,12 @@ class AnnotationProcessor(
     private val loaderSourceTemplate =
 """package io.github.allopensource.envy
     
-import {fqClassName}
+import [fqClassName]
     
-class {loaderName} : EnvyLoader<{enviedClassName}> {
+class [loaderName] : EnvyLoader<[enviedClassName]> {
     
-    override val type = {enviedClassName}::class
-          {loadFunction}
+    override val type = [enviedClassName]::class
+          [loadFunction]
    }
 """
 
@@ -45,10 +45,10 @@ class {loaderName} : EnvyLoader<{enviedClassName}> {
 
                     val loadFunctionAsString = generateLoadFunctionAsString(enviedClass)
                     val loaderSourceAsString = loaderSourceTemplate
-                        .replace("{loadFunction}", loadFunctionAsString)
-                        .replace("{loaderName}", loaderName)
-                        .replace("{enviedClassName}", enviedClassName)
-                        .replace("{fqClassName}", enviedClassFQName)
+                        .replace("[loadFunction]", loadFunctionAsString)
+                        .replace("[loaderName]", loaderName)
+                        .replace("[enviedClassName]", enviedClassName)
+                        .replace("[fqClassName]", enviedClassFQName)
 
                     val envyLoaderSourceFile = codeGenerator.createNewFile(
                         dependencies = Dependencies(false),
@@ -97,8 +97,7 @@ class {loaderName} : EnvyLoader<{enviedClassName}> {
     fun generateLoadFunctionAsString(enviedClass: KSClassDeclaration) : String {
 
         val className = enviedClass.simpleName.asString()
-        val props =  enviedClass.getAllProperties().joinToString(",\n                    ") { property ->
-
+        val properties = enviedClass.getAllProperties().map { property ->
             val name = property.simpleName.asString()
             val envVarName = property.annotations
                 .firstOrNull { it.shortName.asString() == "EnviedName" }
@@ -110,131 +109,67 @@ class {loaderName} : EnvyLoader<{enviedClassName}> {
             val isEnum = declaration is KSClassDeclaration && declaration.classKind == ClassKind.ENUM_CLASS
             val resolvedType = property.type.resolve()
             val type = resolvedType.declaration.qualifiedName?.asString()
+            val possibleElementTypeForList = resolvedType.arguments.firstOrNull()?.type?.resolve()
+            val possibleEnvMapForList = if(possibleElementTypeForList == null) null else mapListItems(possibleElementTypeForList)
             val isNullable = property.type.resolve().isMarkedNullable
             val defaultValue = property.annotations
                 .firstOrNull { it.shortName.asString() == "EnviedDefault" }
                 ?.arguments
                 ?.firstOrNull { it.name?.asString() == "defaultValue" }
                 ?.value as? String
-
-            val rhs = when (type) {
-                "kotlin.String" ->
-                    if(!defaultValue.isNullOrEmpty()) {
-                        """EnvyValues.read("$envVarName", file)?: "$defaultValue""""
-                    }
-                    else if (isNullable) {
-                        """EnvyValues.read("$envVarName", file)"""
-                    } else
-                        """EnvyValues.read("$envVarName", file)!!"""
-
-                "kotlin.Int" ->
-                    if(!defaultValue.isNullOrEmpty()) {
-                        """EnvyValues.read("$envVarName", file)?.trim()?.toInt() ?: ${defaultValue.trim().toInt()} """
-                    }
-                    else if (isNullable) {
-                        """EnvyValues.read("$envVarName", file)?.trim()?.toInt()"""
-                    } else
-                        """EnvyValues.read("$envVarName", file)!!.trim().toInt()"""
-
-                "kotlin.Long" ->
-                    if(!defaultValue.isNullOrEmpty()) {
-                        """EnvyValues.read("$envVarName", file)?.trim()?.toLong() ?: ${defaultValue.trim().toLong()} """
-                    }
-                    else if (isNullable) {
-                        """EnvyValues.read("$envVarName", file)?.trim()?.toLong()"""
-                    } else
-                        """EnvyValues.read("$envVarName", file)!!.trim().toLong()"""
-
-                "kotlin.Boolean" ->
-                    if(!defaultValue.isNullOrEmpty()) {
-                        """EnvyValues.read("$envVarName", file)?.trim()?.toBooleanStrict() ?: ${defaultValue.trim().toBooleanStrict()} """
-                    }
-                    else if (isNullable) {
-                        """EnvyValues.read("$envVarName", file)?.trim()?.toBooleanStrict()"""
-                    } else
-                        """EnvyValues.read("$envVarName", file)!!.trim().toBooleanStrict()"""
-
-                "kotlin.Double" ->
-                    if(!defaultValue.isNullOrEmpty()) {
-                        """EnvyValues.read("$envVarName", file)?.trim()?.toDouble() ?: ${defaultValue.trim().toDouble()} """
-                    }
-                    else if (isNullable) {
-                        """EnvyValues.read("$envVarName", file)?.trim()?.toDouble()"""
-                    } else
-                        """EnvyValues.read("$envVarName", file)!!.trim().toDouble()"""
-
-                "kotlin.Float" ->
-                    if(!defaultValue.isNullOrEmpty()) {
-                        """EnvyValues.read("$envVarName", file)?.trim()?.toFloat() ?: ${defaultValue.trim().toFloat()}F """
-                    }
-                    else if (isNullable) {
-                        """EnvyValues.read("$envVarName", file)?.trim()?.toFloat()"""
-                    } else
-                        """EnvyValues.read("$envVarName", file)!!.trim().toFloat()"""
-
-                "kotlin.Short" ->
-                    if(!defaultValue.isNullOrEmpty()) {
-                        """EnvyValues.read("$envVarName", file)?.trim()?.toShort() ?: ${defaultValue.trim().toShort()} """
-                    }
-                    else if (isNullable) {
-                        """EnvyValues.read("$envVarName", file)?.trim()?.toShort()"""
-                    } else
-                        """EnvyValues.read("$envVarName", file)!!.trim().toShort()"""
-
-                "kotlin.Char" ->
-                    if(!defaultValue.isNullOrEmpty()) {
-                        """EnvyValues.read("$envVarName", file)?.single() ?: '${defaultValue.single()}' """
-                    }
-                    else if (isNullable) {
-                        """EnvyValues.read("$envVarName", file)?.singleOrNull()"""
-                    } else
-                        """EnvyValues.read("$envVarName", file)!!.single()"""
-
-                "kotlin.Byte" ->
-                    if(!defaultValue.isNullOrEmpty()) {
-                        """EnvyValues.read("$envVarName", file)?.trim()?.toByte() ?: ${defaultValue.trim().toByte()} """
-                    }
-                    else if (isNullable) {
-                        """EnvyValues.read("$envVarName", file)?.trim()?.toByte()"""
-                    } else
-                        """EnvyValues.read("$envVarName", file)!!.trim().toByte()"""
-
-                "kotlin.collections.List" -> {
-                    val elementType = resolvedType.arguments.first().type?.resolve() ?: throw EnvyConfigurationException("Unable to determine element type for $resolvedType") // type of first argument -> type of all arguments, what happens if the list is null // check this test case
-                    val envMap = mapEnvItem(elementType)
-                    if (defaultValue!=null) {
-                        val defaults = mapDefaultItems(elementType, defaultValue)
-                        """EnvyValues.read("$envVarName", file)?.split(",")?.map { $envMap } ?: listOf($defaults)"""
-                    } else if (isNullable) {
-                        """EnvyValues.read("$envVarName", file)?.split(",")?.map { $envMap }"""
-                    } else
-                        """EnvyValues.read("$envVarName", file)!!.split(",").map { $envMap }"""
-                }
-
-                else -> {
-                    if (isEnum) {
-                        if(!defaultValue.isNullOrEmpty()) {
-                            """$type.valueOf((EnvyValues.read("$envVarName", file) ?: "$defaultValue").trim())"""
-                        }
-                        else if (isNullable) {
-                            """EnvyValues.read("$envVarName", file)?.takeIf { it.isNotBlank() }?.trim()?.let { $type.valueOf(it) }"""
-                        } else
-                            """$type.valueOf(EnvyValues.read("$envVarName", file)!!.trim())"""
-                    }
-                    else {
-                        throw EnvyConfigurationException("Unsupported property type encountered while generating Loader : $type")
-                    }
-                }
+            val hasDefault = if (type == "kotlin.collections.List") {
+                defaultValue != null
+            } else {
+                !defaultValue.isNullOrEmpty()
             }
 
-            "$name = $rhs"
+            val present = !isNullable || hasDefault
+            val constant = constName(name)
+            val raw = if (present) "resolved[$constant]!!" else "resolved[$constant]"
+
+            val rhs = when (type) {
+                "kotlin.String" -> raw
+                "kotlin.Int" -> if (present) "$raw.trim().toInt()" else "$raw?.trim()?.toInt()"
+                "kotlin.Long" -> if (present) "$raw.trim().toLong()" else "$raw?.trim()?.toLong()"
+                "kotlin.Boolean" -> if (present) "$raw.trim().toBooleanStrict()" else "$raw?.trim()?.toBooleanStrict()"
+                "kotlin.Double" -> if (present) "$raw.trim().toDouble()" else "$raw?.trim()?.toDouble()"
+                "kotlin.Float" -> if (present) "$raw.trim().toFloat()" else "$raw?.trim()?.toFloat()"
+                "kotlin.Short" -> if (present) "$raw.trim().toShort()" else "$raw?.trim()?.toShort()"
+                "kotlin.Char" -> if (present) "$raw.single()" else "$raw?.singleOrNull()"
+                "kotlin.Byte" -> if (present) "$raw.trim().toByte()" else "$raw?.trim()?.toByte()"
+                "kotlin.collections.List" if possibleEnvMapForList != null && present -> """$raw.split(",").map { $possibleEnvMapForList }"""
+                "kotlin.collections.List" if possibleEnvMapForList != null -> """$raw?.split(",")?.map { $possibleEnvMapForList }"""
+                "kotlin.collections.List" -> throw EnvyConfigurationException("Unable to determine element type for $resolvedType")
+                else if (isEnum && present) -> "$type.valueOf($raw.trim())"
+                else if (isEnum) -> "$raw?.takeIf { it.isNotBlank() }?.trim()?.let { $type.valueOf(it) }"
+                else -> throw EnvyConfigurationException("Unsupported property type encountered while generating Loader : $type")
+            }
+            GeneratedProperty(name, constant, envVarName, defaultValue, hasDefault, rhs)
+        }.toList()
+
+        val constants = properties.joinToString("\n        ") {
+            "const val ${it.constant} = ${kotlinString(it.key)}"
         }
+        val defaults = properties.joinToString(",\n") {
+            val value = if (it.hasDefault) kotlinString(it.defaultValue!!) else "null"
+            "        ${it.constant} to $value"
+        }
+        val props = properties.joinToString(",\n                ") { "${it.name} = ${it.rhs}" }
 
        return $$"""
-    override fun load(file: String?): $$className {
+    private companion object {
+        [constants]
+    }
+
+    private val defaults = EnvyValues.from(
+[defaults]
+    )
+
+    override fun load(): [className] {
+        val resolved = defaults.fromEnv()
         return runCatching {
-            $$className(
-                $$props
+            [className](
+                [props]
             )
         }.getOrElse { e ->
             throw EnvyLoaderException(
@@ -243,130 +178,84 @@ class {loaderName} : EnvyLoader<{enviedClassName}> {
             )
         }
     }"""
+            .replace("[constants]", constants)
+            .replace("[defaults]", defaults)
+            .replace("[className]", className)
+            .replace("[props]", props)
     }
 
-    private fun mapEnvItem(elementType: KSType): String {
+    private fun constName(name: String): String =
+        name.replace(Regex("([a-z0-9])([A-Z])"), "$1_$2")
+            .replace(Regex("([A-Z]+)([A-Z][a-z])"), "$1_$2")
+            .replace(Regex("([A-Za-z])([0-9])"), "$1_$2")
+            .replace(Regex("([0-9])([A-Za-z])"), "$1_$2")
+            .uppercase()
+
+    private fun kotlinString(value: String): String = buildString {
+        append('"')
+        for (ch in value) {
+            when (ch) {
+                '\\' -> append("\\\\")
+                '"' -> append("\\\"")
+                '$' -> {
+                    append('\\')
+                    append('$')
+                }
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> append(ch)
+            }
+        }
+        append('"')
+    }
+
+    private fun mapListItems(elementType: KSType): String {
         val typeName = elementType.declaration.qualifiedName?.asString()
+        val nullable = elementType.isMarkedNullable
         val isEnum = elementType.declaration.let {
             it is KSClassDeclaration && it.classKind == ClassKind.ENUM_CLASS
         }
-        return when (typeName) {
-            "kotlin.String" -> if (elementType.isMarkedNullable) {
-                "it.takeIf { it.isNotEmpty() }"
-            } else {
-                "it"
-            }
-            "kotlin.Int"  -> if (elementType.isMarkedNullable) {
-                "it.takeIf { it.isNotBlank() }?.trim()?.toInt()"
-            } else {
-                "it.trim().toInt()"
-            }
-            "kotlin.Long" -> if (elementType.isMarkedNullable) {
-                "it.takeIf { it.isNotBlank() }?.trim()?.toLong()"
-            } else {
-                "it.trim().toLong()"
-            }
-            "kotlin.Boolean" -> if (elementType.isMarkedNullable) {
-                "it.takeIf { it.isNotBlank() }?.trim()?.toBooleanStrict()"
-            } else {
-                "it.trim().toBooleanStrict()"
-            }
-            "kotlin.Double" -> if (elementType.isMarkedNullable) {
-                "it.takeIf { it.isNotBlank() }?.trim()?.toDouble()"
-            } else {
-                "it.trim().toDouble()"
-            }
-            "kotlin.Float" -> if (elementType.isMarkedNullable) {
-                "it.takeIf { it.isNotBlank() }?.trim()?.toFloat()"
-            } else {
-                "it.trim().toFloat()"
-            }
-            "kotlin.Short" -> if (elementType.isMarkedNullable) {
-                "it.takeIf { it.isNotBlank() }?.trim()?.toShort()"
-            } else {
-                "it.trim().toShort()"
-            }
-            "kotlin.Char" -> if (elementType.isMarkedNullable) {
-                "it.takeIf { it.isNotEmpty() }?.single()"
-            } else {
-                "it.single()"
-            }
-            "kotlin.Byte" -> if (elementType.isMarkedNullable) {
-                "it.takeIf { it.isNotBlank() }?.trim()?.toByte()"
-            } else {
-                "it.trim().toByte()"
-            }
-            else -> if (isEnum) {
-                if (elementType.isMarkedNullable) {
-                    "it -> it.takeIf { it.isNotBlank() }?.trim()?.let { $typeName.valueOf(it) }"
-                } else {
-                    "$typeName.valueOf(it.trim())"
-                }
-            } else {
-                throw EnvyConfigurationException(
-                    "Unsupported list element type encountered while generating Loader : $typeName"
-                )
-            }
+        val nonCharTypeParser = when (typeName) {
+            "kotlin.Int" -> "toInt()"
+            "kotlin.Long" -> "toLong()"
+            "kotlin.Boolean" -> "toBooleanStrict()"
+            "kotlin.Double" -> "toDouble()"
+            "kotlin.Float" -> "toFloat()"
+            "kotlin.Short" -> "toShort()"
+            "kotlin.Byte" -> "toByte()"
+            else -> null
         }
-    }
-
-    private fun mapDefaultItems(elementType: KSType, defaultValue: String): String {
-        val typeName = elementType.declaration.qualifiedName?.asString()
-        val isEnum = elementType.declaration.let {
-            it is KSClassDeclaration && it.classKind == ClassKind.ENUM_CLASS
+        if (nonCharTypeParser != null) {
+            return if (nullable) "it.takeIf { it.isNotBlank() }?.trim()?.$nonCharTypeParser" else "it.trim().$nonCharTypeParser"
         }
 
-        return defaultValue.split(",").joinToString(", ") { raw ->
-            val item = raw.trim()
-            when (typeName) {
-                "kotlin.String" -> when {
-                    elementType.isMarkedNullable && raw.isEmpty() -> "null"
-                    else -> "\"$raw\""
-                }
-                "kotlin.Int" -> when {
-                    elementType.isMarkedNullable && item.isEmpty() -> "null"
-                    else -> item.toInt().toString()
-                }
-                "kotlin.Long" -> when {
-                    elementType.isMarkedNullable && item.isEmpty() -> "null"
-                    else -> item.toLong().toString()
-                }
-                "kotlin.Boolean"  -> when {
-                    elementType.isMarkedNullable && item.isEmpty() -> "null"
-                    else -> item.toBooleanStrict().toString()
-                }
-                "kotlin.Double" -> when {
-                    elementType.isMarkedNullable && item.isEmpty() -> "null"
-                    else -> item.toDouble().toString()
-                }
-                "kotlin.Float" -> when {
-                    elementType.isMarkedNullable && item.isEmpty() -> "null"
-                    else -> item.toFloat().toString()+"F"
-                }
-                "kotlin.Short" -> when {
-                    elementType.isMarkedNullable && item.isEmpty() -> "null"
-                    else -> item.toShort().toString()
-                }
-                "kotlin.Char"  -> when {
-                    elementType.isMarkedNullable && raw.isEmpty() -> "null"
-                    else -> "'"+"${raw.single()}"+"'"
-                }
-                "kotlin.Byte" -> when {
-                    elementType.isMarkedNullable && item.isEmpty() -> "null"
-                    else -> item.toByte().toString()
-                }
-                else -> if (isEnum) {
-                    when {
-                        elementType.isMarkedNullable && item.isEmpty() -> "null"
-                        else -> "$typeName.$item"
-                    }
-                } else {
-                    throw EnvyConfigurationException(
-                        "Unsupported list element type encountered while generating Loader : $typeName"
-                    )
-                }
-            }
+        val charTypeParser = when (typeName) {
+            "kotlin.String" -> if (nullable) "it.takeIf { it.isNotEmpty() }" else "it"
+            "kotlin.Char" -> if (nullable) "it.takeIf { it.isNotEmpty() }?.single()" else "it.single()"
+            else -> null
+        }
+
+        if(charTypeParser != null) {
+            return charTypeParser
+        }
+
+        return when (isEnum) {
+            true if nullable -> "it -> it.takeIf { it.isNotBlank() }?.trim()?.let { $typeName.valueOf(it) }"
+            true -> "$typeName.valueOf(it.trim())"
+            else ->  throw EnvyConfigurationException(
+                "Unsupported list element type encountered while generating Loader : $typeName"
+            )
         }
     }
 
 }
+
+private data class GeneratedProperty(
+    val name: String,
+    val constant: String,
+    val key: String,
+    val defaultValue: String?,
+    val hasDefault: Boolean,
+    val rhs: String,
+)

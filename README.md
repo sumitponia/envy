@@ -66,6 +66,20 @@ nullableFlags: [true, null, false]
 logLevelSlots: ["INFO", null, "ERROR"]
 ```
 
+`Envy.load()` picks the YAML file in this order: `-Denvy.file`, `ENVY_FILE`, `application.yaml`, `application.yml`, `envy.yaml`, `envy.yml`. A runtime name is read from the filesystem when that path exists, otherwise from the classpath.
+
+```bash
+java -Denvy.file=/etc/myapp/prod.yaml -jar app.jar
+ENVY_FILE=/config/prod.yaml java -jar app.jar
+```
+
+In Docker, mount the file and set the same name:
+
+```dockerfile
+ENV ENVY_FILE=/config/prod.yaml
+CMD ["java", "-jar", "app.jar"]
+```
+
 ### Dependencies
 
 ```kotlin
@@ -86,17 +100,37 @@ dependencies {
 - Can read each property from multiple sources.
 - Supports default values with `@EnviedDefault`
 - Custom names with `@EnviedName`, used both as the environment variable and as the YAML key
-- Classpath `application.yaml` (or `application.yml`), or another YAML resource chosen at runtime with `Envy.load<T>(file)`
-- Singleton caching — repeated `load()` calls for the same type and file return the same instance
+- YAML from `-Denvy.file` or `ENVY_FILE`, otherwise `application.yaml`, `application.yml`, `envy.yaml`, or `envy.yml`
+- Singleton caching — repeated `load()` calls for the same type return the same instance
 
 ## Resolution order
 
 For each property, envy resolves the value in this order:
 
 1. **Environment variable** — when set (property name, or the name from `@EnviedName`)
-2. **Application YAML** — the same name in the classpath file passed to `Envy.load<T>(file)`. When `file` is omitted, envy reads `application.yaml`, then `application.yml`. Those default files are optional. A file named by the caller must exist, or `Envy.load` throws `EnvyLoaderException`
+2. **Application YAML** — the same name in the YAML file. Envy reads `-Denvy.file`, then `ENVY_FILE`, then `application.yaml`, `application.yml`, `envy.yaml`, then `envy.yml`. Default files are optional. A runtime name is read from the filesystem when that path exists, otherwise from the classpath, and must exist, or `Envy.load` throws `EnvyLoaderException`
 3. **`@EnviedDefault`** — fallback when the name is unset in both the environment and the file
 4. **`null`** — for nullable properties with no other value
+
+## Environment variables and `-D`
+
+Java has two separate runtime maps:
+
+- **Environment variables** — set on the process, for example `port=8080 java -jar app.jar`. Code reads them with `System.getenv("port")`.
+- **System properties** — set with `-D` on the `java` command, for example `java -Dport=8080 -jar app.jar`. Code reads them with `System.getProperty("port")`.
+
+Setting one does not set the other.
+
+Envy uses them like this:
+
+| Input | What envy reads | What it sets |
+|---|---|---|
+| `port=8080` | `System.getenv("port")` | the `port` field |
+| `ENVY_FILE=/config/prod.yaml` | `System.getenv("ENVY_FILE")` | which YAML file to read |
+| `-Denvy.file=/config/prod.yaml` | `System.getProperty("envy.file")` | which YAML file to read |
+| `-Dport=8080` | unused | nothing |
+
+Field values come from environment variables, YAML, and `@EnviedDefault`. `-D` is only used for `-Denvy.file`.
 
 The YAML file is one flat mapping. Values are read as literal text, including numbers and booleans, then parsed the same way as environment values. An empty plain value, `null`, and `~` count as unset. Quoted strings, including `""`, are present. Nested values, collections, and multiline scalars are rejected with `EnvyLoaderException`.
 
@@ -327,7 +361,7 @@ println(config.databaseUrl)
 ## How it works
 
 1. **Compile time** — [KSP](https://kotlinlang.org/docs/ksp-overview.html) scans classes annotated with `@Envied` and generates an `EnvyLoader` per class. Generation is only how Envy avoids reflection: the loader already contains the conversion for each property type. The source is written to `build/generated/ksp`, and an entry is added to `META-INF/services/io.github.allopensource.envy.EnvyLoader`.
-2. **Runtime** — `Envy.load` reads each property from the environment, then from the classpath YAML file, then from `@EnviedDefault`. `Envy` finds the loader with [ServiceLoader](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ServiceLoader.html). The instance is cached, so later `load()` calls for the same type and file return it again.
+2. **Runtime** — `Envy.load` opens the environment, the YAML file, and `@EnviedDefault` once, then the generated loader converts each value to its property type. `Envy` finds the loader with [ServiceLoader](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ServiceLoader.html). The instance is cached, so later `load()` calls for the same type return it again.
 
 Classes without a generated loader, missing required values, or invalid values cause `EnvyConfigurationException` when you call `Envy.load()`.
 

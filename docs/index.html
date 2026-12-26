@@ -133,7 +133,7 @@
           </article>
           <article class="feature-card">
             <h3>YAML, environment, and defaults</h3>
-            <p>Each property is resolved from an environment variable, then classpath YAML, then <code>@EnviedDefault</code>. <code>Envy.load&lt;T&gt;()</code> reads <code>application.yaml</code>, then <code>application.yml</code>. Pass a file name to choose another resource.</p>
+            <p>Each property is resolved from an environment variable, then YAML, then <code>@EnviedDefault</code>. <code>Envy.load&lt;T&gt;()</code> reads <code>-Denvy.file</code>, then <code>ENVY_FILE</code>, then <code>application.yaml</code>, <code>application.yml</code>, <code>envy.yaml</code>, and <code>envy.yml</code>.</p>
           </article>
           <article class="feature-card">
             <h3>Explicit defaults</h3>
@@ -206,8 +206,9 @@ dependencies {
               <pre class="code-block"><code><span class="tok-keyword">import</span> io.github.allopensource.envy.Envy
 
 <span class="tok-keyword">val</span> config = Envy.load&lt;<span class="tok-type">AppConfig</span>&gt;()
-<span class="tok-keyword">val</span> deployed = Envy.load&lt;<span class="tok-type">AppConfig</span>&gt;(<span class="tok-string">"prod.yaml"</span>)
-<span class="tok-comment">// environment, then application.yaml / application.yml, then @EnviedDefault</span></code></pre>
+<span class="tok-comment">// java -Denvy.file=/config/prod.yaml -jar app.jar</span>
+<span class="tok-comment">// ENVY_FILE=/config/prod.yaml java -jar app.jar</span>
+<span class="tok-comment">// environment, then YAML, then @EnviedDefault</span></code></pre>
             </div>
           </article>
         </div>
@@ -321,7 +322,7 @@ DATABASE_POOL_SIZE=20</code></pre>
           <p>For each property, Envy resolves values in this order:</p>
           <ol>
             <li><strong>Environment variable</strong> — when set, using the property name or the name from <code>@EnviedName</code></li>
-            <li><strong>YAML</strong> — the same name in the classpath file passed to <code>Envy.load&lt;T&gt;(file)</code>. When <code>file</code> is omitted, Envy reads <code>application.yaml</code>, then <code>application.yml</code>. Those default files are optional. A named file that is missing throws <code>EnvyLoaderException</code>.</li>
+            <li><strong>YAML</strong> — the same name in the YAML file. Envy reads <code>-Denvy.file</code>, then <code>ENVY_FILE</code>, then <code>application.yaml</code>, <code>application.yml</code>, <code>envy.yaml</code>, and <code>envy.yml</code>. Default files are optional. A runtime name is read from the filesystem when that path exists, otherwise from the classpath. A missing runtime file throws <code>EnvyLoaderException</code>.</li>
             <li><strong>@EnviedDefault</strong> — fallback when the name is unset in the environment and the file</li>
             <li><strong>null</strong> — for nullable properties with no other value</li>
           </ol>
@@ -329,6 +330,55 @@ DATABASE_POOL_SIZE=20</code></pre>
             Non-null properties without an environment variable, a YAML value, or <code>@EnviedDefault</code> throw
             <code>EnvyLoaderException</code> at runtime. Invalid values (for example a non-numeric string for <code>Int</code>, or a string that is not a valid enum constant name) also throw.
             The YAML file is one flat mapping of scalar text. Nested values, collections, and multiline scalars are rejected.
+          </p>
+        </div>
+
+        <div class="resolution-box">
+          <h3>Environment variables and <code>-D</code></h3>
+          <p>
+            Java has two separate runtime maps. Environment variables are set on the process and read with <code>System.getenv</code>.
+            System properties are set with <code>-D</code> on the <code>java</code> command and read with <code>System.getProperty</code>.
+            Setting one does not set the other.
+          </p>
+          <pre class="code-block code-block-sm"><code>port=8080 java -jar app.jar
+ENVY_FILE=/config/prod.yaml java -jar app.jar
+java -Denvy.file=/config/prod.yaml -jar app.jar
+java -Dport=8080 -jar app.jar</code></pre>
+          <table class="type-table">
+            <caption>What Envy reads at runtime</caption>
+            <thead>
+              <tr>
+                <th scope="col">Input</th>
+                <th scope="col">Java API</th>
+                <th scope="col">What it sets</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>port=8080</code></td>
+                <td><code>System.getenv("port")</code></td>
+                <td>the <code>port</code> field</td>
+              </tr>
+              <tr>
+                <td><code>ENVY_FILE=/config/prod.yaml</code></td>
+                <td><code>System.getenv("ENVY_FILE")</code></td>
+                <td>which YAML file to read</td>
+              </tr>
+              <tr>
+                <td><code>-Denvy.file=/config/prod.yaml</code></td>
+                <td><code>System.getProperty("envy.file")</code></td>
+                <td>which YAML file to read</td>
+              </tr>
+              <tr>
+                <td><code>-Dport=8080</code></td>
+                <td>unused</td>
+                <td>nothing</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Field values come from environment variables, YAML, and <code>@EnviedDefault</code>.
+            <code>-D</code> is only used for <code>-Denvy.file</code>.
           </p>
         </div>
       </div>
@@ -344,18 +394,31 @@ DATABASE_POOL_SIZE=20</code></pre>
               KSP scans classes annotated with <code>@Envied</code> and generates an <code>EnvyLoader</code> per class.
               That generation is only so loading does not use reflection to decide a property's type.
               Entries are added to <code>META-INF/services/io.github.allopensource.envy.EnvyLoader</code>.
-              At runtime the loader reads the environment, then the classpath YAML file, then <code>@EnviedDefault</code>.
+              At runtime the loader reads the environment, then the YAML file, then <code>@EnviedDefault</code>.
             </p>
             <pre class="code-block code-block-sm"><code><span class="tok-comment">// Generated by envy-ksp</span>
 <span class="tok-keyword">class</span> <span class="tok-type">EnvyLoaderForAppConfig</span> : EnvyLoader&lt;<span class="tok-type">AppConfig</span>&gt; {
     <span class="tok-keyword">override val</span> type = AppConfig::<span class="tok-keyword">class</span>
+    <span class="tok-keyword">private companion object</span> {
+        <span class="tok-keyword">const val</span> DATABASE_URL = <span class="tok-string">"databaseUrl"</span>
+        <span class="tok-keyword">const val</span> PORT = <span class="tok-string">"port"</span>
+        <span class="tok-keyword">const val</span> DEBUG = <span class="tok-string">"debug"</span>
+        <span class="tok-keyword">const val</span> API_KEY = <span class="tok-string">"apiKey"</span>
+    }
+    <span class="tok-keyword">private val</span> values = EnvyValues.withDefaults(
+        DATABASE_URL to null,
+        PORT to null,
+        DEBUG to <span class="tok-string">"false"</span>,
+        API_KEY to null,
+    )
 
-    <span class="tok-keyword">override fun</span> load(file: <span class="tok-type">String</span>?): <span class="tok-type">AppConfig</span> {
+    <span class="tok-keyword">override fun</span> load(): <span class="tok-type">AppConfig</span> {
+        <span class="tok-keyword">val</span> resolved = values.withEnv()
         <span class="tok-keyword">return</span> AppConfig(
-            databaseUrl = EnvyValues.read(<span class="tok-string">"databaseUrl"</span>, file)!!,
-            port = EnvyValues.read(<span class="tok-string">"port"</span>, file)!!.trim().toInt(),
-            debug = EnvyValues.read(<span class="tok-string">"debug"</span>, file)?.trim()?.toBooleanStrict() ?: <span class="tok-literal">false</span>,
-            apiKey = EnvyValues.read(<span class="tok-string">"apiKey"</span>, file),
+            databaseUrl = resolved[DATABASE_URL],
+            port = resolved[PORT].trim().toInt(),
+            debug = resolved[DEBUG].trim().toBooleanStrict(),
+            apiKey = resolved.getV(API_KEY),
         )
     }
 }</code></pre>
