@@ -1,0 +1,3 @@
+yamlFixtures:
+  systemPropertyFile: loaded-from-envy-file-property
+  systemPropertyPrecedence: system-property-file

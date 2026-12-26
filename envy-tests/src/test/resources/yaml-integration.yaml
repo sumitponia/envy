@@ -1,0 +1,17 @@
+service:
+  host: api.internal
+message: "hello: # world"
+ports: [8080, 8443]
+unsetValue: null
+scenarioValue: loaded-from-env-file
+scenarioInt: 42
+scenarioFlag: true
+scenarioEnum: HIGH
+namedYamlString: from-env-file
+namedYamlOverriddenByEnv: from-yaml-file
+scenarioList: [one, two]
+scenarioCommaList: [hello, second]
+scenarioNullableList: [three, four]
+yamlFixtures:
+  envFilePrecedence: envy-file
+  systemPropertyPrecedence: envy-file

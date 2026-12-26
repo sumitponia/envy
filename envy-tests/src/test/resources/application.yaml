@@ -1,8 +1,8 @@
-# classpath configuration used when the environment variable is unset
-yamlOnlyString: from-yaml
-yamlOverriddenByEnv: from-yaml
-yamlBeatsDefault: from-yaml
-yamlInt: 8080 # comment
-yamlQuoted: "hello: # world"
-yamlEmpty: ""
-yamlNullKey:
+testYaml:
+  application: loaded-from-application-yaml
+  precedence: application-yaml
+yamlFixtures:
+  applicationYaml: loaded-from-application-yaml
+  classpathPrecedence: application-yaml
+  envFilePrecedence: application-yaml
+  systemPropertyPrecedence: application-yaml

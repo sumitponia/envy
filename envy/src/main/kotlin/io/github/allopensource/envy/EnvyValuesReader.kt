@@ -1,7 +1,13 @@
 package io.github.allopensource.envy
 
 import java.io.File
+import java.io.StringReader
+import java.util.IdentityHashMap
 import io.github.allopensource.envy.EnvyValues.EnvyValue
+import org.yaml.snakeyaml.LoaderOptions
+import org.yaml.snakeyaml.Yaml
+import org.yaml.snakeyaml.constructor.SafeConstructor
+import org.yaml.snakeyaml.error.MarkedYAMLException
 
 /**
  * Order of resolution (top overrides bottom):
@@ -68,9 +74,49 @@ private fun readResource(path: String): YamlResource? {
 private data class YamlResource(val name: String, val text: String)
 
 /**
- * Parses one YAML resource into a flat map of scalar text.
- *
- * This is the parser wrapper. It returns one mapping of strings, drops null
- * scalars, and throws [EnvyLoaderException] for any other document shape.
+ * Parses YAML resources into Envy's flat map of scalar text.
  */
-private fun parseFlatYaml(yamlResource: YamlResource): Map<String, String> = emptyMap()
+private fun parseFlatYaml(yamlResource: YamlResource): Map<String, String> {
+    try {
+        val yaml = Yaml(SafeConstructor(LoaderOptions()))
+        val flattened = linkedMapOf<String, String?>()
+        yaml.loadAll(StringReader(yamlResource.text)).forEach { document ->
+            flattenYaml(document, "", flattened, IdentityHashMap())
+        }
+        return flattened.filterValues { it != null }.mapValues { it.value!! }
+    } catch (exception: Exception) {
+        val mark = (exception as? MarkedYAMLException)?.problemMark
+        val line = mark?.line?.plus(1)?.let { " at line $it" }.orEmpty()
+        throw EnvyLoaderException(
+            "Invalid YAML in '${yamlResource.name}'$line: ${exception.message}",
+            exception,
+        )
+    }
+}
+
+private fun flattenYaml(
+    value: Any?,
+    prefix: String,
+    flattened: MutableMap<String, String?>,
+    ancestors: IdentityHashMap<Any, Boolean>,
+) {
+    when (value) {
+        is Map<*, *> -> {
+            if (ancestors.put(value, true) != null) return
+            try {
+                value.forEach { (key, nestedValue) ->
+                    flattenYaml(nestedValue, joinPath(prefix, key.toString()), flattened, ancestors)
+                }
+            } finally {
+                ancestors.remove(value)
+            }
+        }
+        is List<*> -> if (prefix.isNotEmpty()) {
+            flattened[prefix] = value.joinToString(",") { it?.toString() ?: "" }
+        }
+        else -> if (prefix.isNotEmpty()) flattened[prefix] = value?.toString()
+    }
+}
+
+private fun joinPath(prefix: String, key: String): String =
+    if (prefix.isEmpty()) key else "$prefix.$key"

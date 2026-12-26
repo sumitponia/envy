@@ -422,33 +422,11 @@ class ConfigWithListOfBytes(
 )
 
 @Envied
-class ConfigFromApplicationYaml(
-    val yamlOnlyString: String,
-    val yamlOverriddenByEnv: String,
-    @EnviedDefault("from-default")
-    val yamlBeatsDefault: String,
-    @EnviedDefault("from-default")
-    val defaultWhenMissingFromYaml: String,
-    @EnviedDefault("from-default")
-    val yamlNullKey: String,
-    val yamlNullableMissing: String?,
-    val yamlInt: Int,
-    val yamlQuoted: String,
-    val yamlEmpty: String,
-)
-
-@Envied
 class ConfigFromNamedYaml(
     val namedYamlString: String,
     val namedYamlOverriddenByEnv: String,
     @EnviedDefault("from-default")
     val namedYamlMissing: String,
-)
-
-@Envied
-class ConfigFromMissingNamedYaml(
-    @EnviedDefault("from-default")
-    val yamlOnlyString: String,
 )
 
 @Envied
@@ -460,6 +438,8 @@ class YamlFileScenario(
     val scenarioFlag: Boolean?,
     val scenarioEnum: YamlLevel?,
     val scenarioList: List<String>?,
+    val scenarioCommaList: List<String>?,
+    val scenarioNullableList: List<String?>?,
 )
 
 enum class YamlLevel {
