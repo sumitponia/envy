@@ -1,9 +1,12 @@
 <p align="center">
   <img src="assets/logo.png" alt="envy logo" width="512" />
+  <img referrerpolicy="no-referrer-when-downgrade" src="https://static.scarf.sh/a.png?x-pxid=53940fa7-c3ea-4b34-b6ee-2a0fec01cdaf" />
 </p>
 <h1 align="center">Type-safe, reflection-free configuration for Kotlin, powered by KSP.</h1>
 
 **Website:** [sumitponia.github.io/envy](https://sumitponia.github.io/envy)
+
+<h2> 📣 Loading environment variables from yaml files coming soon!!</h2>
 
 ### Usage: Super simple and easy to use.
 
