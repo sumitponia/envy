@@ -117,11 +117,7 @@ class [loaderName] : EnvyLoader<[enviedClassName]> {
                 ?.arguments
                 ?.firstOrNull { it.name?.asString() == "defaultValue" }
                 ?.value as? String
-            val hasDefault = if (type == "kotlin.collections.List") {
-                defaultValue != null
-            } else {
-                !defaultValue.isNullOrEmpty()
-            }
+            val hasDefault = defaultValue != null
 
             val present = !isNullable || hasDefault
             val constant = constName(name)

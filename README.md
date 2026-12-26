@@ -7,31 +7,46 @@
 
 ### Usage: Super simple and easy to use.
 
-Assuming following env variables
+Assuming the following environment variables
 ```bash
-export port=8080
-export databaseUrl="jdbc:h2:mem:testdb"
 export labelsWithGaps="prod,,staging"
 export nullableFlags="true,,false"
 export LOG_LEVEL_SLOTS="INFO,,ERROR"
 ```
-and an `application.yaml` on the classpath
+and this `application.yaml` on the classpath
 ```yaml
-tags: web,api,worker
-featureFlags: true, false
+# Nested mappings become dotted property names.
+service:
+  port: 8080
+  retryDelaySeconds: 0.5
+database:
+  url: "jdbc:h2:mem:testdb" # Quoted string
+tags:
+  - web
+  - "api service"
+  - worker
+maintenanceMode: false
+greetMessage: null
+emptyLabel: ""
 ```
-a configuration class annotated with envy annotations like this
+This compact example uses Envy's supported YAML configuration format, including nested mappings, lists, scalar values, and null or empty values.
+
+A configuration class annotated with Envy annotations can look like this:
 ```kotlin
 @Envied
 class AppConfig(
+    @EnviedName("service.port")
     val port: Int,
+    @EnviedName("database.url")
     val databaseUrl: String?,
+    @EnviedName("service.retryDelaySeconds")
+    val retryDelaySeconds: Double,
+    val maintenanceMode: Boolean,
     @EnviedDefault("false")
     val debug: Boolean,
     val greetMessage: String?,
+    val emptyLabel: String,
     val tags: List<String>,
-    val featureFlags: List<Boolean>,
-    val optionalHosts: List<String>?,
     val labelsWithGaps: List<String?>,
     val nullableFlags: List<Boolean?>?,
     @EnviedName("LOG_LEVEL_SLOTS")
@@ -55,18 +70,18 @@ to produce an object `config` with values populated as:
 ```
 port: 8080
 databaseUrl: jdbc:h2:mem:testdb
+retryDelaySeconds: 0.5
+maintenanceMode: false
 debug: false
 greetMessage: null
-tags: ["web", "api", "worker"]
-featureFlags: [true, false]
-logLevels: ["DEBUG", "INFO", "ERROR"]
-optionalHosts: null
+emptyLabel: ""
+tags: ["web", "api service", "worker"]
+logLevelSlots: ["INFO", null, "ERROR"]
 labelsWithGaps: ["prod", null, "staging"]
 nullableFlags: [true, null, false]
-logLevelSlots: ["INFO", null, "ERROR"]
 ```
 
-`Envy.load()` picks the YAML file in this order: `-Denvy.file`, `ENVY_FILE`, `application.yaml`, `application.yml`, `envy.yaml`, `envy.yml`. A runtime name is read from the filesystem when that path exists, otherwise from the classpath.
+Envy layers YAML sources in this order, from highest to lowest priority: `-Denvy.file`, `ENVY_FILE`, classpath `envy.yaml`, `envy.yml`, `application.yaml`, then `application.yml`. A configured runtime name is read from the filesystem when that path exists, otherwise from the classpath. Missing sources contribute no values.
 
 ```bash
 java -Denvy.file=/etc/myapp/prod.yaml -jar app.jar
@@ -96,11 +111,11 @@ dependencies {
 ## Features
 
 - KSP generates each property's type conversion, so loading does not use reflection to decide the type
-- Supports Kotlin primitives, enums, nullable types, and comma-separated `List<T>` properties for every scalar and enum type (including `List<T?>` for nullable elements — see [Supported types](#supported-types))
+- Supports Kotlin primitives, enums, nullable types, and `List<T>` properties for every scalar and enum type (comma-separated in environment/default text and YAML sequences in YAML, including `List<T?>` for nullable elements — see [Supported types](#supported-types))
 - Can read each property from multiple sources.
 - Supports default values with `@EnviedDefault`
 - Custom names with `@EnviedName`, used both as the environment variable and as the YAML key
-- YAML from `-Denvy.file` or `ENVY_FILE`, otherwise `application.yaml`, `application.yml`, `envy.yaml`, or `envy.yml`
+- YAML from `-Denvy.file`, `ENVY_FILE`, and the optional classpath files `envy.yaml`, `envy.yml`, `application.yaml`, and `application.yml`
 - Singleton caching — repeated `load()` calls for the same type return the same instance
 
 ## Resolution order
@@ -108,7 +123,7 @@ dependencies {
 For each property, envy resolves the value in this order:
 
 1. **Environment variable** — when set (property name, or the name from `@EnviedName`)
-2. **Application YAML** — the same name in the YAML file. Envy reads `-Denvy.file`, then `ENVY_FILE`, then `application.yaml`, `application.yml`, `envy.yaml`, then `envy.yml`. Default files are optional. A runtime name is read from the filesystem when that path exists, otherwise from the classpath, and must exist, or `Envy.load` throws `EnvyLoaderException`
+2. **YAML sources** — in this order: `-Denvy.file`, `ENVY_FILE`, classpath `envy.yaml`, `envy.yml`, `application.yaml`, then `application.yml`. A runtime name is read from the filesystem when that path exists, otherwise from the classpath; missing sources contribute no values.
 3. **`@EnviedDefault`** — fallback when the name is unset in both the environment and the file
 4. **`null`** — for nullable properties with no other value
 
@@ -132,7 +147,7 @@ Envy uses them like this:
 
 Field values come from environment variables, YAML, and `@EnviedDefault`. `-D` is only used for `-Denvy.file`.
 
-The YAML file is one flat mapping. Values are read as literal text, including numbers and booleans, then parsed the same way as environment values. An empty plain value, `null`, and `~` count as unset. Quoted strings, including `""`, are present. Nested values, collections, and multiline scalars are rejected with `EnvyLoaderException`.
+See [YAML configuration](docs/YAML.md) for the YAML format Envy supports, including nested mappings, lists, supported scalar values, comments, and empty values.
 
 ⚠️ Non-null properties without an environment variable, a YAML value, or `@EnviedDefault` cause `EnvyLoaderException` at runtime. Generated loaders do not use Kotlin constructor default values. If a property may or may not be present, declare it as nullable.
 
@@ -157,18 +172,18 @@ Scalar `String`, `Char`, and enum values are **not** trimmed. Other scalars are 
 
 ### List types
 
-A property of type `List<T>` is **one** comma-separated value, whether it comes from the environment, from YAML, or from `@EnviedDefault`. The value is split on commas; each segment is then parsed according to `T`.
+A property of type `List<T>` uses one value source. Environment variables and `@EnviedDefault` encode that value as comma-separated text; YAML uses a scalar sequence such as `[8080, 8443]`. In either format, each item is converted according to `T`, and a higher-priority list replaces the lower-priority list rather than merging with it.
 
 | `T` | Parsing |
 |-----|---------|
-| `String` | Each segment is kept as-is (not trimmed). |
-| `Char` | Each segment must be exactly one character (not trimmed). |
-| `Int`, `Long`, `Short`, `Byte` | Each segment is trimmed, then parsed. |
-| `Double`, `Float` | Each segment is trimmed, then parsed. |
-| `Boolean` | Each segment is trimmed, then parsed with `toBooleanStrict()`. |
-| Kotlin `enum class` | Each segment is trimmed, then passed to `valueOf()`. |
+| `String` | Each item is kept as-is (not trimmed). |
+| `Char` | Each item must be exactly one character (not trimmed). |
+| `Int`, `Long`, `Short`, `Byte` | Each item is trimmed, then parsed. |
+| `Double`, `Float` | Each item is trimmed, then parsed. |
+| `Boolean` | Each item is trimmed, then parsed with `toBooleanStrict()`. |
+| Kotlin `enum class` | Each item is trimmed, then passed to `valueOf()`. |
 
-Use `List<T>?` when the whole list may be absent (same [resolution order](#resolution-order) as other nullable properties). Use `List<T?>` when individual comma-separated slots may be empty or whitespace-only — see [Nullable list elements](#nullable-list-elements).
+Use `List<T>?` when the whole list may be absent (same [resolution order](#resolution-order) as other nullable properties). Use `List<T?>` when individual items may be null or blank; in YAML, write a null item, and in environment/default text, use an empty comma-separated slot — see [Nullable list elements](#nullable-list-elements).
 
 How values are trimmed, and how list segments map to elements (including blank slots), is documented in [Trim rules](docs/TRIMLOGIC.md) and [List mapping](docs/LISTMAPPING.md).
 
@@ -260,9 +275,9 @@ val config = Envy.load<AppConfig>()
 // labelsWithGaps  = ["prod", null, " staging"]     (List<String?>; middle slot empty)
 ```
 
-`@EnviedDefault` uses the same comma-separated form. Segments follow the same trim and conversion rules as values from the environment and from YAML (see [Trim rules](docs/TRIMLOGIC.md)).
+`@EnviedDefault` uses the same comma-separated form as environment variables. Its segments and YAML sequence items follow the same trim and conversion rules (see [Trim rules](docs/TRIMLOGIC.md)).
 
-An **empty** environment variable, and a quoted empty YAML string (`""`), are still present, so they are parsed rather than falling through to `@EnviedDefault` or `null`. A plain empty YAML value, `null`, and `~` count as unset.
+An **empty** environment variable, and a quoted empty YAML string (`""`), are still present, so they are parsed rather than falling through to `@EnviedDefault` or `null`. For a list, `""` is one empty slot, while `[]` is a present empty list. A plain empty YAML value, `null`, and `~` count as unset.
 
 ### `List<String>` examples
 

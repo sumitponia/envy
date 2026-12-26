@@ -12,7 +12,7 @@ mavenPublishing {
     coordinates("io.github.allopensource", "envy", "0.4.0")
 
     pom {
-        name.set("envy-ksp")
+        name.set("envy")
         description.set("Typesafe environment configuration for Kotlin.")
         inceptionYear.set("2026")
         url.set("https://github.com/allopensource/envy")

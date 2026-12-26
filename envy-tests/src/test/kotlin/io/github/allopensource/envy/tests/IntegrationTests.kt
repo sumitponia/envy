@@ -149,7 +149,6 @@ class IntegrationTests {
         assertTrue(primitiveConfig.cchar == 'z')
     }
 
-
     @Test
     fun `EnvyLoaderException for missing default and env variables`() {
         assertThrows<EnvyLoaderException> {

@@ -1,6 +1,6 @@
 # List mapping
 
-A list property is **one** comma-separated value, from the environment, from YAML, or from `@EnviedDefault`. The value is split on commas. Each item is then mapped as follows. Trim rules for each type are in [Trim rules](TRIMLOGIC.md).
+A list property is one value from a source. Environment variables and `@EnviedDefault` encode it as comma-separated text; YAML uses a sequence of scalar values. List items are replaced as a whole by a higher-priority source, not merged. Each item is mapped using the same rules below. Trim rules for each type are in [Trim rules](TRIMLOGIC.md).
 
 ## 1. Nullable list (List<T>?), name unset
 
