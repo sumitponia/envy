@@ -264,7 +264,7 @@ class ConfigWithListOfChars(
 class ConfigWithListOfBooleans(
     val listOfBooleans: List<Boolean>,
     @EnviedDefault("true,false")
-    val listOBooleanWithDefaults: List<Boolean>,
+    val listOfBooleanWithDefaults: List<Boolean>,
     @EnviedDefault(" true , false ")
     val listOfBooleansWithPaddedDefaults: List<Boolean>,
     val listOfBooleansWithSpace: List<Boolean>,
@@ -419,6 +419,37 @@ class ConfigWithListOfBytes(
     val listOfNullableBytesWithDefaultOnlyCommas: List<Byte?>,
     @EnviedDefault("1,, 2")
     val listOfNullableBytesWithMixedDefaultValues: List<Byte?>,
+)
+
+@Envied
+class ConfigFromNamedYaml(
+    val namedYamlString: String,
+    val namedYamlOverriddenByEnv: String,
+    @EnviedDefault("from-default")
+    val namedYamlMissing: String,
+)
+
+@Envied
+class YamlFileScenario(
+    val scenarioValue: String?,
+    @EnviedDefault("from-default")
+    val scenarioDefaulted: String,
+    val scenarioInt: Int?,
+    val scenarioFlag: Boolean?,
+    val scenarioEnum: YamlLevel?,
+    val scenarioList: List<String>?,
+    val scenarioCommaList: List<String>?,
+    val scenarioNullableList: List<String?>?,
+)
+
+enum class YamlLevel {
+    LOW,
+    HIGH,
+}
+
+@Envied
+class YamlRequiredScenario(
+    val scenarioValue: String,
 )
 
 @Envied

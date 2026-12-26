@@ -1,0 +1,7 @@
+testYaml:
+  applicationYml: loaded-from-application-yml
+yamlFixtures:
+  applicationYml: loaded-from-application-yml
+  classpathPrecedence: application-yml
+  envFilePrecedence: application-yml
+  systemPropertyPrecedence: application-yml

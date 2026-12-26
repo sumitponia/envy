@@ -5,8 +5,12 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KClass
 
 /**
- * This class loads to the runtime all the Loaders generated at the compile time. The load() method is then called to return the appropriate loader. The load()
- * can be called as many times as needed as it returns the same object.
+ * Loads the configuration classes generated at compile time.
+ *
+ * [load] reads `-Denvy.file`, then `ENVY_FILE`, then `application.yaml`,
+ * `application.yml`, `envy.yaml`, and `envy.yml`. A runtime name is read from
+ * the filesystem when that path exists, otherwise from the classpath.
+ * The same type returns the same instance.
  */
 
 object Envy {
@@ -23,7 +27,7 @@ object Envy {
             ?: throw EnvyLoaderException("No loader found for $type")
 
         @Suppress("UNCHECKED_CAST")
-        return configCache.computeIfAbsent(type){
+        return configCache.computeIfAbsent(type) {
             loader.load()
         } as T
     }

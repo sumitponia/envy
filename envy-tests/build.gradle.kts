@@ -24,6 +24,8 @@ dependencies {
         }
 
         systemProperty("buildDir", layout.buildDirectory.get().asFile.absolutePath)
+        systemProperty("envy.file", "yaml-system-property.yaml")
+        environment("ENVY_FILE", "yaml-integration.yaml")
 
         environment("string", "I am a string.")
         environment("int", 1)
@@ -42,6 +44,7 @@ dependencies {
         environment("CUSTOM_STRING", "Custom string.")
         environment("CUSTOM_INT", 100)
         environment("stringOneEnum", "STRING_ONE")
+        environment("namedYamlOverriddenByEnv", "from-env")
         environment("stringTwoEnum", "STRING_TWO")
         environment("STRING_ENUM", "STRING")
         environment("listOfStrings", "STRING_ONE,STRING_TWO")

@@ -6,15 +6,13 @@ plugins {
     alias(libs.plugins.vanniktech)
 }
 
-
-
 mavenPublishing {
     publishToMavenCentral()
     signAllPublications()
-    coordinates("io.github.allopensource", "envy", "0.3.4")
+    coordinates("io.github.allopensource", "envy", "0.4.0")
 
     pom {
-        name.set("envy-ksp")
+        name.set("envy")
         description.set("Typesafe environment configuration for Kotlin.")
         inceptionYear.set("2026")
         url.set("https://github.com/allopensource/envy")
@@ -38,4 +36,8 @@ mavenPublishing {
             developerConnection.set("scm:git:ssh://git@github.com/allopensource/envy.git")
         }
     }
+}
+
+dependencies {
+    implementation("org.yaml:snakeyaml:2.4")
 }

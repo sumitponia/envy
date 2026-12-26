@@ -1,7 +1,7 @@
 package io.github.allopensource.envy
 
 /**
- * "The" annotation. Any classes annotated with @Envy are scanned at compile time and are eligible for a Loader to be generated.
+ * Classes annotated with [Envied] are scanned at compile time and get a generated loader.
  */
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.SOURCE)

@@ -1,0 +1,7 @@
+testYaml:
+  envyYml: loaded-from-envy-yml
+yamlFixtures:
+  envyYml: loaded-from-envy-yml
+  classpathPrecedence: envy-yml
+  envFilePrecedence: envy-yml
+  systemPropertyPrecedence: envy-yml

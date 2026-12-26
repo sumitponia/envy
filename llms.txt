@@ -1,0 +1,23 @@
+# Envy
+
+> Envy is a type-safe, reflection-free configuration library for Kotlin. It loads environment variables, YAML files, and declared defaults into Kotlin classes; KSP generates the property conversions at compile time.
+
+Envy targets Kotlin/JVM 17+. The runtime and KSP processor are published separately as `io.github.allopensource:envy` and `io.github.allopensource:envy-ksp` (current repository version: `0.4.0`). Apply the KSP Gradle plugin and add both dependencies to use it.
+
+## Core behavior
+
+- Annotate a configuration class with `@Envied`, then load it with `Envy.load<Config>()`.
+- Use `@EnviedName` to map a property to a differently named environment variable or YAML key, and `@EnviedDefault` to provide a fallback.
+- Resolution order is environment variable, YAML sources, `@EnviedDefault`, then `null` for nullable properties. YAML sources are `-Denvy.file`, `ENVY_FILE`, and the optional classpath files `envy.yaml`, `envy.yml`, `application.yaml`, and `application.yml`.
+- Supports Kotlin scalar types, enums, nullable types, and `List<T>` (including nullable elements). Environment variables and defaults encode lists as comma-separated text; YAML uses sequences. A higher-priority list replaces the whole lower-priority list.
+- Kotlin constructor default arguments are not used by generated loaders. Missing required non-null values cause `EnvyLoaderException`.
+
+## Documentation
+
+- [README: quick start, dependency setup, resolution order, supported types, and examples](https://github.com/allopensource/envy/blob/main/README.md)
+- [YAML configuration: file sources, dotted keys, supported values, and empty/null behavior](https://github.com/allopensource/envy/blob/main/docs/YAML.md)
+- [List mapping: nullable lists and blank-item behavior](https://github.com/allopensource/envy/blob/main/docs/LISTMAPPING.md)
+- [Trim rules: whitespace handling for scalars and list elements](https://github.com/allopensource/envy/blob/main/docs/TRIMLOGIC.md)
+- [Kotlin Envy Configuration agent skill](https://github.com/allopensource/envy/blob/main/kotlin-envy-configuration/SKILL.md): installation, configuration, supported types, Spring Boot, Android, and troubleshooting
+- [Project website](https://allopensource.github.io/envy/)
+- [Source repository](https://github.com/allopensource/envy)
