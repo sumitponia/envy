@@ -6,8 +6,6 @@
 
 **Website:** [sumitponia.github.io/envy](https://sumitponia.github.io/envy)
 
-<h2> 📣 Loading environment variables from yaml files coming soon!!</h2>
-
 ### Usage: Super simple and easy to use.
 
 Assuming the following environment variables
